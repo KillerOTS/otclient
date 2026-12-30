@@ -38,7 +38,8 @@ Global defaults: `data/styles/html.css`, `data/styles/custom.css`. Examples: `do
 - **Stretched height is not reliable** for items created later by `*if`: a button got 6 px instead of 20. Set `min-height` and `max-height`.
 - **`overflow: scroll` adds a scrollbar as a sibling widget.** `*if` on the scrolling element leaves that bar behind, taking space in a flex row. Put `*if` on a wrapper around it.
 - **Fonts:** text inside `<button>text</button>` is a child node with the default font. `*text="..."` draws on the button itself in `cipsoftFont`. Switching between them changes the look, so set `font` explicitly.
-- **Match button width to its drawn frame.** With `--image-size: 107 21` the frame is 107 px wide, so a wider widget centres its text too far right. The user found `Verdana Bold-11px` too big inside these buttons; the forge uses `Verdana Bold-10px`.
+- **Match button width to its drawn frame.** With `--image-size: 107 21` the frame is 107 px wide, so a wider widget centres its text too far right.
+- **"Smaller text" means the same typeface at a smaller size.** The user rejected a swap to the thinner `Verdana Bold-10px`. Bitmap fonts cannot shrink (`font-scale` breaks the letters); use `--ttf-font: verdana-bold; --ttf-font-size: 10;`, which matches `Verdana Bold-11px`.
 - `--name: value` in CSS sets the OTUI property `name` (`--image-source`, `--text-offset`); it is not a CSS variable.
 - `align-items: center` on a block parent centres the child vertically. An extra `margin-top` pushes it out of the frame.
 - Files mix line endings. Keep each file's own, and check that `git diff --stat` is small.

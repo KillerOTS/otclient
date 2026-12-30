@@ -81,7 +81,8 @@
   width: 97px;
   min-height: 20px;
   max-height: 20px;
-  font: Verdana Bold-10px;
+  --ttf-font: verdana-bold;
+  --ttf-font-size: 10;
   --text-offset: 0 0;
   padding: 3px 5px !important;
   --image-source: "/modules/game_forge/images/button";
