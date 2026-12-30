@@ -1505,6 +1505,18 @@ void ProtocolGame::sendPreyAction(const uint8_t slot, const uint8_t actionType, 
 
 void ProtocolGame::sendPreyRequest()
 {
+    if (g_game.getClientVersion() >= 1530) {
+        // 15.30+: 0xED asks for one resource balance per message (u8 selector).
+        // The prey window shows gold (bank + backpack) and prey wildcards.
+        for (const uint8_t resource : { Otc::RESOURCE_BANK_BALANCE, Otc::RESOURCE_GOLD_EQUIPPED, Otc::RESOURCE_PREY_WILDCARDS }) {
+            const auto& msg = std::make_shared<OutputMessage>();
+            msg->addU8(Proto::ClientPreyRequest);
+            msg->addU8(resource);
+            send(msg);
+        }
+        return;
+    }
+
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientPreyRequest);
     send(msg);
