@@ -266,9 +266,9 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.chanceImprovedChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
+                      *text="self.fusion.improveButtonLabel"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
-                      {{self.fusion.improveButtonLabel}}
                     </button>
                     <div class="fusion-text-chance-cost">
                       <p *color="self:getColor('improve-chance-cost')" style="padding-left: -10px;">1</p>
@@ -299,10 +299,10 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
+                      *text="self.fusion.reduceButtonLabel"
                       style="width: 98px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
-                      {{self.fusion.reduceButtonLabel}}
                     </button>
                     <div class="fusion-text-chance-cost">
                       <p *color="self:getColor('reduce-loss-cost')" style="padding-left: -10px;">1</p>
