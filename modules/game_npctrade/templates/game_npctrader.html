@@ -28,7 +28,7 @@
     .borderGrey { border: 1 #444444; }
     .sunkenBorder { --border-width-top: 1; --border-color-top: #141414; --border-width-left: 1; --border-color-left: #141414; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
     .panelBase { width: 345px; display: block; margin-left: 15px; }
-    .windowBtn { width: 12px; height: 12px; --image-source: /images/ui/miniwindow_buttons; --image-size: 14 14; margin-top: 7px; }
+    .windowBtn { width: 11px; height: 11px; --image-source: /images/ui/miniwindow_buttons; --image-size: 11 11; margin-top: 4px; }
 
     /* ==============================================================================================
        MAIN WINDOW & STRUCTURE
@@ -57,7 +57,7 @@
     /* Chat & Console */
     .panelConsole { margin-top: 80px; --image-border: 4; padding: 1; padding-right: 12; padding-left: 4; padding-top: 4; padding-bottom: 4; height: 238px; --image-source: /images/ui/3pixel_frame_borderimage; }
     .inputConsole { margin-bottom: 10px; display: inline-block; width: 288px; margin-left: 15px; margin-top: 5px; --placeholder: "Type here to chat"; --placeholder-color: #6E706F}
-    .bottonChat { display: inline; margin-left: 308px; margin-bottom: 10px; font: cipsoftFont; }
+    .bottonChat { display: inline; margin-left: 308px; margin-bottom: 10px; font: verdana-11px-rounded; }
     
     /* Buttons Panel */
     .panelBotons {height: 35px;  margin-bottom: 39px; --focusable: false; width: 100%; margin-left: 15px;}
@@ -72,7 +72,7 @@
     .tradeCurrencyName { margin-top: 2px; }
     .tradeCurrencyIcon { margin-right: 5px; }
     .tradeTabs { width: 50px; height: 34px; display: block; margin-left: auto; }
-    .tradeTab { width: 30px; height: -5px;  }
+    .tradeTab { width: 30px; height: -5px; --text-offset: 0 0; }
     .bottonTrade { --image-clip: 28 0 14 14; margin-right: 40px; }
     .bottonTrade:hover { --image-clip: 28 14 14 14; }
     .bottonTrade:active { --image-clip: 28 28 14 14; }
@@ -98,9 +98,9 @@
     /* Trade Footer & Controls */
     .tradeFooter { height: 60px; padding: 4px; position: relative; }
     .tradeTopRow { padding-right: 56px; height: 14px; }
-    #amountScrollBar { width: 130px; }
+    #amountScrollBar { width: 130px; height: 12px; }
     .tradePreviewBox { background: #1a1a1a; position: absolute; right: 4px; top: 4px; }
-    .tradeBuyButton { width: 29px; height: -15px; position: absolute; right: 2px; bottom: 0px; }
+    .tradeBuyButton { width: 29px; height: -15px; position: absolute; right: 2px; bottom: 0px; --text-offset: 0 0; }
     .tradeRows { margin-top: 2px; padding-right: 56px; }
     .tradeRow { height: 14px; }
     .tradeFooterLabel { width: 55px; }
@@ -167,8 +167,8 @@
                 *class-tradeListItemSelected="self.selectedItem == item">
                 <UIItem class="iconBox item" *item="item.ptr" />
                 <div class="itemInfoBlock">
-                    <label id="nameLabel" class="tradeItemName fontText" *text="short_text(item.name, 18)"></label>
-                    <label id="infoLabel" class="tradeItemInfo fontText" *text="short_text('Price ' .. item.price .. ', ' .. item.weight .. ' oz', 22)"></label>
+                    <label id="nameLabel" class="tradeItemName fontText" *text="short_text(item.name, 21)"></label>
+                    <label id="infoLabel" class="tradeItemInfo fontText" *text="short_text('Price ' .. comma_value(item.price) .. ', ' .. item.weight .. ' oz', 24)"></label>
                 </div>
             </div>
         </div>
@@ -203,7 +203,7 @@
 
                 <div class="tradeRow">
                     <div class="tradeFooterLabel fontText colorGrey inlineBlock">Price:</div>
-                    <label class="tradeFooterValue fontText colorWhite inlineBlock">{{self.totalPrice}}</label>
+                    <label class="tradeFooterValue fontText colorWhite inlineBlock">{{comma_value(self.totalPrice)}}</label>
                 </div>
 
                 <div class="tradeRow">

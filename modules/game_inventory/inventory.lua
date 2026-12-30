@@ -334,7 +334,8 @@ function inventoryController:onGameStart()
     }
     
     local showBlessings = g_game.getClientVersion() >= 1000
-    local showPVPMode = g_game.getFeature(GamePVPMode)
+    -- KillerOTS runs a retro-pvp world: Expert Mode PvP buttons are never used.
+    local showPVPMode = false
     
     for i, elementGroup in ipairs(elements) do
         local show = (i == 1 and showBlessings) or (i > 1 and showPVPMode)
@@ -347,6 +348,14 @@ function inventoryController:onGameStart()
         end
     end
     inventoryController.ui.onPanel.purseButton:setVisible(g_game.getFeature(GamePurseSlot))
+
+    -- 15.25+ removed the offensive/balanced/defensive fight modes.
+    local showFightModes = not g_game.getFeature(GameTacticsWithoutFightMode)
+    for _, panel in ipairs({inventoryController.ui.onPanel, inventoryController.ui.offPanel}) do
+        panel.attack:setVisible(showFightModes)
+        panel.balanced:setVisible(showFightModes)
+        panel.defense:setVisible(showFightModes)
+    end
 
     if isPlayerMonk() and player then
         local leftItem = player:getInventoryItem(InventorySlotLeft)

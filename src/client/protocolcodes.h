@@ -95,6 +95,7 @@ namespace Proto
         GameServerPassiveCooldown = 94,
         GameServerOpenWheelWindow = 95, // 0x5F
         GameServerInventoryImbuements = 96,
+        GameServerSpellDataModification = 96, // 0x60, sent by 15.32 servers
         GameServerBosstiaryData = 97,
         GameServerBosstiarySlots = 98,
         GameServerSendClientCheck = 99,

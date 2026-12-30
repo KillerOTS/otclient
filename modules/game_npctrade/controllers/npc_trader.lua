@@ -102,12 +102,17 @@ function controllerNpcTrader:setTradeMode(mode)
     local buyTab = self:findWidget("#tabBuy")
     local sellTab = self:findWidget("#tabSell")
 
-    if buyTab then
-        buyTab:setEnabled(mode ~= controllerNpcTrader.BUY)
+    -- The active tab is shown pressed with white text; the other stays clickable with grey text.
+    local function styleTab(tab, active)
+        if not tab then
+            return
+        end
+        tab:setEnabled(true)
+        tab:setOn(active)
+        tab:setColor(active and "#ffffff" or "#a0a0a0")
     end
-    if sellTab then
-        sellTab:setEnabled(mode ~= controllerNpcTrader.SELL)
-    end
+    styleTab(buyTab, mode == controllerNpcTrader.BUY)
+    styleTab(sellTab, mode == controllerNpcTrader.SELL)
     local toggleButton = self:findWidget("#toggleButton")
     if toggleButton then
         toggleButton:setText(mode == controllerNpcTrader.BUY and "Buy" or "Sell")
@@ -453,7 +458,7 @@ function controllerNpcTrader:refreshPlayerGoods(skipFilter)
     local money = self:getPlayerMoney()
     local display = self:findWidget("#playerMoneyDisplay")
     if display then
-        display:setText(tostring(money))
+        display:setText(comma_value(money))
     end
     if not skipFilter and self.tradeMode == controllerNpcTrader.SELL then
         self:filterTradeList(self.searchText or "")

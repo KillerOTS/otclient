@@ -246,6 +246,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerTakeScreenshot:
                     parseClientEvent(msg);
                     break;
+                case Proto::GameServerSpellDataModification:
+                    parseSpellDataModification(msg);
+                    break;
                 case Proto::GameServerCyclopediaItemDetail:
                     parseCyclopediaItemDetail(msg);
                     break;
@@ -876,6 +879,11 @@ void ProtocolGame::parseResourceBalance(const InputMessagePtr& msg) const
         case Otc::RESOURCE_BOUNTY_POINTS:
         case Otc::RESOURCE_SOULSEALS:
             value = msg->getU32();
+            break;
+        // 15.32 servers send these as u32 as well
+        case Otc::RESOURCE_NPC_STORAGE_TRADE:
+        case Otc::RESOURCE_WHEEL_POINTS:
+            value = g_game.getClientVersion() >= 1532 ? msg->getU32() : msg->getU64();
             break;
         default:
             value = msg->getU64();
@@ -2149,6 +2157,24 @@ void ProtocolGame::parseItemClasses(const InputMessagePtr& msg)
             }
         }
 
+        if (g_game.getClientVersion() >= 1532) {
+            // 15.25+ official layout: the configuration tail is replaced by the
+            // completed dust-limit upgrade count. The other values are fixed.
+            const uint8_t dustLimitUpgrades = msg->getU8();
+            forgeConfig.dustPercent = 20;
+            forgeConfig.dustToSliver = 3;
+            forgeConfig.sliverToCore = 50;
+            forgeConfig.dustPercentUpgrade = 75;
+            forgeConfig.maxDustLevel = 100 + dustLimitUpgrades * 20;
+            forgeConfig.maxDustCap = 4600;
+            forgeConfig.normalDustFusion = 100;
+            forgeConfig.convergenceDustFusion = 130;
+            forgeConfig.normalDustTransfer = 100;
+            forgeConfig.convergenceDustTransfer = 160;
+            forgeConfig.fusionChanceBase = 50;
+            forgeConfig.fusionChanceImproved = 15;
+            forgeConfig.fusionReduceTierLoss = 50;
+        } else {
         forgeConfig.dustPercent = msg->getU8();
         forgeConfig.dustToSliver = msg->getU8();
         forgeConfig.sliverToCore = msg->getU8();
@@ -2171,6 +2197,7 @@ void ProtocolGame::parseItemClasses(const InputMessagePtr& msg)
         forgeConfig.fusionChanceBase = msg->getU8();
         forgeConfig.fusionChanceImproved = msg->getU8();
         forgeConfig.fusionReduceTierLoss = msg->getU8();
+        }
 
 
     } else {
@@ -2304,7 +2331,12 @@ void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
         }
         data.convergenceTransfers.emplace_back(transfer);
     }
-    data.dustLevel = msg->getU16();
+    if (g_game.getClientVersion() >= 1532) {
+        // 15.25+: completed dust-limit upgrades (limit = 100 + upgrades * 20)
+        data.dustLevel = 100 + msg->getU8() * 20;
+    } else {
+        data.dustLevel = msg->getU16();
+    }
 
     return g_lua.callGlobalField("g_game", "onOpenForge", data);
 }
@@ -2329,6 +2361,9 @@ void ProtocolGame::addCreatureIcon(const InputMessagePtr& msg, const uint32_t cr
         const uint8_t icon = msg->getU8(); // icon.serialize()
         const uint8_t category = msg->getU8(); // icon.category -- 0x00 = monster // 0x01 = player?
         const uint16_t count = msg->getU16(); // icon.count
+        if (g_game.getClientVersion() >= 1532) {
+            msg->getU8(); // 15.30+: whether the icon value is shown
+        }
         icons.emplace_back(icon, category, count);
     }
 
@@ -2387,6 +2422,11 @@ void ProtocolGame::parseCreatureData(const InputMessagePtr& msg)
         case 14: // creature icons
             addCreatureIcon(msg, creatureId);
             break;
+        case 15: { // 15.30+: creature icon list (u8 count + u8 icon ids)
+            const uint8_t count = msg->getU8();
+            msg->skipBytes(count);
+            break;
+        }
     }
 }
 
@@ -2726,7 +2766,12 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
     }
 
     if (g_game.getFeature(Otc::GameConcotions)) {
-        msg->getU8();
+        // Specialized magic skill boosts: u8 count, then u8 element + u16 value each.
+        const uint8_t boostCount = msg->getU8();
+        for (uint8_t i = 0; i < boostCount; ++i) {
+            msg->getU8(); // element
+            msg->getU16(); // value
+        }
     }
 
     if (g_game.getFeature(Otc::GameForgeSkillStats)) {
@@ -2821,6 +2866,9 @@ void ProtocolGame::parsePlayerState(const InputMessagePtr& msg) const
 void ProtocolGame::parsePlayerCancelAttack(const InputMessagePtr& msg)
 {
     const uint32_t seq = g_game.getFeature(Otc::GameAttackSeq) ? msg->getU32() : 0;
+    if (g_game.getClientVersion() >= 1532) {
+        msg->getU32(); // 15.30+: UpdateTarget carries a second u32 field
+    }
     g_game.processAttackCancel(seq);
 }
 
@@ -3715,7 +3763,11 @@ void ProtocolGame::parseItemInfo(const InputMessagePtr& msg) const
     for (auto i = 0; i < listCount; ++i) {
         const auto& item = std::make_shared<Item>();
         item->setId(msg->getU16());
-        item->setCountOrSubType(g_game.getFeature(Otc::GameCountU16) ? msg->getU16() : msg->getU8());
+        if (g_game.getClientVersion() >= 1532) {
+            item->setCountOrSubType(msg->getU8()); // 15.30+: u8 data byte
+        } else {
+            item->setCountOrSubType(g_game.getFeature(Otc::GameCountU16) ? msg->getU16() : msg->getU8());
+        }
         const auto& desc = msg->getString();
         itemList.emplace_back(item, desc);
     }
@@ -4176,6 +4228,11 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
 
         if (g_game.getClientVersion() >= 1281) {
             addCreatureIcon(msg, creature->getId());
+            if (g_game.getClientVersion() >= 1532) {
+                // 15.30+: second creature icon list (u8 count + u8 icon ids)
+                const uint8_t count = msg->getU8();
+                msg->skipBytes(count);
+            }
         }
 
         const uint8_t skull = msg->getU8();
@@ -7088,6 +7145,20 @@ void ProtocolGame::parseBosstiaryEntryChanged(const InputMessagePtr& msg)
     msg->getU32(); // bossId
 }
 
+void ProtocolGame::parseSpellDataModification(const InputMessagePtr& msg)
+{
+    // 15.32: effective spell mana and cooldown values.
+    // u16 count, then per record: u16 spellId, u8 type (0 mana, 1 cooldown ms,
+    // 2 primary group cooldown ms, 3 secondary group cooldown ms), u32 value.
+    const uint16_t count = msg->getU16();
+    for (uint16_t i = 0; i < count; ++i) {
+        const uint16_t spellId = msg->getU16();
+        const uint8_t type = msg->getU8();
+        const uint32_t value = msg->getU32();
+        g_lua.callGlobalField("g_game", "onSpellDataModification", spellId, type, value);
+    }
+}
+
 void ProtocolGame::parseClientEvent(const InputMessagePtr& msg)
 {
     // Pre-15.21: opcode 0x75 was a simple screenshot trigger (single U8 screenshotType).
@@ -7338,6 +7409,16 @@ void ProtocolGame::parseWeaponProficiencyInfo(const InputMessagePtr& msg)
         const uint8_t level = msg->getU8();
         const uint8_t perkPosition = msg->getU8();
         perks.push_back({ level, perkPosition });
+    }
+    if (g_game.getClientVersion() >= 1532) {
+        // 15.30+: shaped perks (u8 level, u8 index, u16 perk id, u8 rank)
+        const uint8_t shapedCount = msg->getU8();
+        for (uint8_t i = 0; i < shapedCount; ++i) {
+            msg->getU8();
+            msg->getU8();
+            msg->getU16();
+            msg->getU8();
+        }
     }
     constexpr uint16_t MarketCategoryWeaponsAll = 32;
     uint16_t marketCategory = MarketCategoryWeaponsAll;

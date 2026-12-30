@@ -583,6 +583,9 @@ void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelI
     }
 
     msg->addString(message);
+    if (g_game.getClientVersion() >= 1532) {
+        msg->addU8(0); // 15.25+: optional spell target mode (0 = none)
+    }
     send(msg);
 }
 
@@ -1066,6 +1069,14 @@ void ProtocolGame::sendRequestItemInfo(const uint16_t itemId, const uint8_t subT
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestItemInfo);
+    if (g_game.getClientVersion() >= 1532) {
+        // 15.30+: u8 count, then u16 item id + u8 data per object
+        msg->addU8(1);
+        msg->addU16(itemId);
+        msg->addU8(subType);
+        send(msg);
+        return;
+    }
     msg->addU8(subType);
     msg->addU16(itemId);
     msg->addU8(index);
@@ -1525,7 +1536,12 @@ void ProtocolGame::sendForgeRequest(Otc::ForgeAction_t actionType, bool converge
 void ProtocolGame::sendForgeBrowseHistoryRequest(uint16_t page) {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientForgeBrowseHistory);
-    msg->addU8(page);
+    if (g_game.getClientVersion() >= 1532) {
+        msg->addU16(page); // zero-based page
+        msg->addU8(9); // entries per page
+    } else {
+        msg->addU8(page);
+    }
     send(msg);
 }
 
