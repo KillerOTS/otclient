@@ -17,7 +17,7 @@ HP and experience are close to the spawn-weighted average of the replaced monste
 
 64x64 RGBA PNG, transparent background, no colour mask layer (outfit colours do not apply).
 
-- `walk_<dir>_<phase>.png`: 8 phases. `idle_<dir>_<phase>.png`: 4 phases. `corpse.png`: one item sprite.
+- `walk_<dir>_<phase>.png`: 8 phases. `idle_<dir>_<phase>.png`: 4 phases. `corpse*.png`: item sprites, see below.
 - `<dir>`: 0 north, 1 east, 2 south, 3 west, the pattern_width order of the appearances file.
 - Sprite order in a frame group: phase 0 dir 0-3, phase 1 dir 0-3, and so on.
 
@@ -28,7 +28,20 @@ Appearance, modelled on outfit 605 (Walker):
 - Frame group 1 (moving): pattern 4x1x1, 1 layer, 8 phases, 300 ms each, loop type infinite (0).
 - `bounding_square` and `bounding_box_per_direction` come from the PNG alpha.
 
-Corpses: copy the flags of item 20972 (dead glooth golem) and put `corpse.png` in as a 64x64 sprite.
+### Corpse stages
+
+`corpse.png`, `corpse_2.png` and `corpse_3.png` are the three looks (`corpse-stages.png` shows them). Like the original
+constructs (20972 to 20975, dead glooth golem) each monster needs four items, because the first two share one sprite:
+
+| Step | Sprite | duration | decayTo | containersize | Copy appearance flags from |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `corpse.png` | 10 | step 2 | 24 | 20972 |
+| 2 | `corpse.png` | 300 | step 3 | 24 | 20973 |
+| 3 | `corpse_2.png` | 300 | step 4 | 12 | 20974 |
+| 4 | `corpse_3.png` | 60 | none | none | 20975 |
+
+The monster's `corpse` stays the step 1 item. Suggested new ids: steps 2, 3, 4 = 60006-60008 cogcrawler, 60009-60011
+rusthound, 60012-60014 boilerbrute, 60015-60017 sentinel, 60018-60020 colossus.
 
 ## Suggested ids
 
@@ -53,4 +66,4 @@ All spells already exist on the server.
 
 ## Rebuild
 
-In an empty folder with the files from `source/`: `python run.py full`, then `python wrecks.py` (Python, numpy, Pillow). Output goes to `fr/`.
+In an empty folder with the files from `source/`: `python run.py full`, then `python wrecks.py` and `python decay.py` (Python, numpy, Pillow). Output goes to `fr/`.
