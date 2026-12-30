@@ -24,6 +24,17 @@ class Model:
             if r.max()==m:return L(q)-m,q
             k0=L(q/r);k1=L(q/(r*r))+1e-9;return k0*(k0-1)/k1,q
         s.add(f,mat,c,r.max(),**k)
+    def gem(s,c,r,mat,R=None,n=26,**k):
+        # faceted hull: flat plates and hard edges instead of a smooth ball
+        c=s.P(c);r=np.broadcast_to(np.asarray(r,float),3).copy();M=(s.M if R is None else s.M@R).T
+        D=np.array([(x,y,z) for x in(-1,0,1) for y in(-1,0,1) for z in(-1,0,1) if (x or y or z) and (n>=26 or abs(x)+abs(y)+abs(z)!=3 if n!=14 else abs(x)+abs(y)+abs(z)!=2)],float)
+        D=D/r;D/=L(D)[:,None];H=np.sqrt(((D*r)**2).sum(1))*.97
+        def f(p):
+            q=(p-c)@M.T;return (q@D.T-H).max(1),q
+        s.add(f,mat,c,r.max()*1.45,**k)
+    def spike(s,a,d,r,mat='steel',bend=(0,0,0),**k):
+        a=np.asarray(a,float);d=np.asarray(d,float);b=np.asarray(bend,float);m=a+d*.5+b
+        s.cap(a,m,r,mat,r2=r*.62,**k);s.cap(m,a+d,r*.62,mat,r2=.12,**k)
     def cap(s,a,b,r1,mat,r2=None,**k):
         a,b=s.P(a),s.P(b);r2=r1 if r2 is None else r2;d=b-a;dd=d@d+1e-9;F=frame(d)
         def f(p):
@@ -58,21 +69,25 @@ class Model:
         return (best,idx) if want else best
 def hexr(s):return np.array([[int(h[i:i+2],16) for i in(0,2,4)] for h in s.split()],float)
 PAL=dict(
- brass=hexr('2a1606 55300c 8a5516 b97f22 dcae3f f3d778 fff3b8'),
- copper=hexr('26100a 4f2012 803a1e ab572c cf7b42 eba671 ffd7ae'),
- rust=hexr('1c0d08 3a1a0f 5e2c17 854223 a75c31 c57e4a dba878'),
- iron=hexr('0e0f13 23262d 3b4049 575e69 7b848f a5aeb7 d9e0e5'),
- dark=hexr('08080b 15161b 24262d 363943 4d525e 6c7380 949ca8'),
- steel=hexr('151c26 2c3a4a 48596b 6a7d8f 93a5b3 bfcdd6 f1f7fa'),
- leather=hexr('160c08 2e1a10 492b1a 654027 805739 9b7350 b8926d'),
- steam=hexr('6f7478 8b9094 a4a9ad bcc1c4 d2d6d8 e6e9ea f7f8f8'),
- fire=hexr('6a1404 a82a06 dc4c0a f97b16 ffae34 ffdf6c fffbd0'),
- bolt=hexr('0d3a78 1a62b4 2f92e0 55c0f8 90e2ff c6f5ff ffffff'),
- lens=hexr('06263a 0b4a66 127b9a 23b0c8 5cdce6 a8f6f4 ffffff'),
- green=hexr('0c2c08 1c5510 368a1a 5dbd2a 93e34c c8fa8c f4ffd8'),
+ brass=hexr('1f0f05 482708 7a440c a9691a d29a35 f0cf74 fffbe0'),
+ copper=hexr('200b07 451a0e 712d15 9c4720 c56b35 ec9f66 ffe6c8'),
+ rust=hexr('170a07 34150c 5a2612 81391a a9552a cf8250 f3c39a'),
+ iron=hexr('0c0c11 1f2129 363a45 525863 79808b abb3bb f0f5f8'),
+ dark=hexr('08070b 15141b 25262f 393c48 565c69 868e9a d3dae0'),
+ steel=hexr('10151f 26313f 435262 677889 95a6b3 ccd8df ffffff'),
+ leather=hexr('120906 28160d 432716 603c23 835a38 ab8159 d6b48c'),
+ steam=hexr('5b6064 7a8084 989ea2 b4b9bc cfd3d5 e6e9ea ffffff'),
+ fire=hexr('5c0e04 9c2005 d64208 f77412 ffb02e ffe46c ffffe0'),
+ bolt=hexr('0d3a78 1a62b4 2f92e0 55c0f8 90e2ff d0f8ff ffffff'),
+ lens=hexr('06263a 0b4a66 127b9a 23b0c8 5cdce6 b8faf6 ffffff'),
+ green=hexr('0c2c08 1c5510 368a1a 5dbd2a 93e34c d2fd90 fbffe4'),
 )
 GLOW={'fire','bolt','lens','green'}
 Ld=unit(V(-.35,-.1,1));Vd=unit(V(A,A,1));Hd=unit(Ld+Vd)
+def pits(q):
+    # hard single-pixel wear: dark pits and bright scratches
+    c=np.floor(q*np.array([.62,.62,.62])+40).astype(np.int64);h=((c[:,0]*73856093)^(c[:,1]*19349663)^(c[:,2]*83492791))%97
+    return np.where(h<13,-.2,np.where(h>89,.2,0))
 def grain(q):
     # soft wear pattern so large metal surfaces do not look like plastic
     a=q*np.array([.9,.8,1.0]);return (S3(a[:,0]*1.7+2*S3(a[:,1]*1.1))+S3(a[:,1]*2.1+1.5*S3(a[:,2]*1.3+1))+S3(a[:,2]*1.9+2*S3(a[:,0]*.9+2)))/3
@@ -90,14 +105,14 @@ def render(model,deg,org=(46,48),size=N,scale=1.):
     for a in range(3):
         o=np.zeros(3);o[a]=e;nor[:,a]=model.dist(p+o)-model.dist(p-o)
     nor/=L(nor)[:,None]+1e-9;ao=np.clip(.35+.65*model.dist(p+nor*3.5)/3.5,0,1)
-    nw=nor@R.T;sh=.16+.62*np.clip(nw@Ld,0,1)*(.45+.55*ao)+.12*np.clip(nw@Vd,0,1)*ao
-    sh*=.8+.2*np.clip(p[:,2]/26,0,1)
+    nw=nor@R.T;df=np.clip(nw@Ld,0,1);sh=.05+.62*df**1.5*(.35+.65*ao)+.12*np.clip(nw@Vd,0,1)*ao
+    sh*=.78+.22*np.clip(p[:,2]/26,0,1)
     val=np.zeros(n*n);mat=np.full(n*n,-1);names=list(PAL);edge=np.zeros(n*n)
     for i in np.unique(pid[w]):
         k=model.parts[i];m=pid[w]==i;j=w[m];s_=sh[m].copy();name=k['mat'];mm=np.full(m.sum(),names.index(name))
         if name in GLOW:s_=.45+.55*np.clip(nw[m]@Vd,0,1)**1.5
-        elif name not in('leather','steam'):s_+=.42*np.clip(nw[m]@Hd,0,1)**(26 if name!='rust' else 9)*(1 if name!='rust' else .35)
-        if name not in GLOW and name!='steam':s_+=.075*grain(p[m])*(1.6 if name=='rust' else 1)
+        elif name not in('leather','steam'):s_+=(.42 if name!='rust' else .22)*(np.clip(nw[m]@Hd,0,1)>.972)
+        if name not in GLOW and name!='steam':s_+=.06*grain(p[m])+pits(p[m])*(1 if name in('rust','copper','brass') else .6)
         if name=='steam':s_=.35+.65*np.clip(nw[m]@Ld,0,1)
         if k['det']:
             q=k['f'](p[m])[1];r=k['det'](q,p[m])
@@ -117,15 +132,28 @@ def render(model,deg,org=(46,48),size=N,scale=1.):
         c=np.bincount(bm[y,x][bm[y,x]>=0],minlength=len(names)).astype(float)
         for g_ in GLOW:c[names.index(g_)]*=1.6
         t=c.argmax();s=bm[y,x]==t;mt[y,x]=t;base[y,x]=bv[y,x][s].mean();dep[y,x]=np.median(bz[y,x][s]);dp[y,x]=bi[y,x][s][0]
+    kb=np.pad(np.where(solid,base,0),1);kw=np.pad(solid.astype(float),1);sm=sum(kb[1+i:size+1+i,1+j:size+1+j] for i in(-1,0,1) for j in(-1,0,1))/np.maximum(1,sum(kw[1+i:size+1+i,1+j:size+1+j] for i in(-1,0,1) for j in(-1,0,1)))
+    shp=base+.75*(base-sm)
     for y,x in zip(*np.nonzero(solid)):
-        nm=names[mt[y,x]];ix=int(round(base[y,x]*6))
+        nm=names[mt[y,x]];ix=int(round((base if nm in GLOW or nm=='steam' else shp)[y,x]*6))
         if nm not in GLOW and nm!='steam':
+            far=near=False
             for dy,dx in((0,1),(1,0),(0,-1),(-1,0)):
                 yy,xx=y+dy,x+dx
-                if 0<=yy<size and 0<=xx<size and solid[yy,xx] and dp[yy,xx]!=dp[y,x] and dep[yy,xx]-dep[y,x]>1.6:ix=min(ix-2,1);break
+                if not(0<=yy<size and 0<=xx<size):continue
+                if not solid[yy,xx]:
+                    near|=(dy<0 or dx<0);continue
+                if dp[yy,xx]!=dp[y,x]:
+                    dd=dep[yy,xx]-dep[y,x]
+                    if dd>1.1:far=True
+                    elif dd<-1.1 and(dy<0 or dx<0):near=True
+            if far:ix=min(ix-2,1)
+            elif near:ix=min(max(ix+1,3),6)
         out[y,x,:3]=PAL[nm][max(0,min(6,ix))];out[y,x,3]=255
     pad=np.pad(solid,1);nb=pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:]
     puff=np.isin(mt,[names.index('steam'),names.index('bolt')])&solid;pp=np.pad(puff,1)
     core=np.pad(solid&~puff,1);nc=core[:-2,1:-1]|core[2:,1:-1]|core[1:-1,:-2]|core[1:-1,2:]
-    out[nc&~solid]=(10,7,6,255)
+    for y,x in zip(*np.nonzero(nc&~solid)):
+        c=[PAL[names[mt[y+i,x+j]]][0] for i,j in((0,1),(1,0),(0,-1),(-1,0)) if 0<=y+i<size and 0<=x+j<size and solid[y+i,x+j] and names[mt[y+i,x+j]] not in GLOW and names[mt[y+i,x+j]]!='steam']
+        out[y,x]=(*(np.mean(c,0)*.8 if c else (14,9,8)),255)
     return Image.fromarray(out,'RGBA')

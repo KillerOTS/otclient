@@ -1,5 +1,6 @@
 from models import *
-from models import _wreck
+def _wreck(f):
+    m=Model();f(m);return m
 from multiprocessing import Pool
 def g(n):
     f,o,s=WRECK[n];im=render(_wreck(f),0,o,scale=s);im.save(f'fr/{n}/corpse.png');return n,im.getbbox()

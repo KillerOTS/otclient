@@ -21,7 +21,7 @@ O={r[0]:old(r[3][0]) for r in R}
 fr=[]
 for p in range(8):
     o=bg.copy();d=ImageDraw.Draw(o)
-    for c,t in enumerate(['przód','w prawo','tył','w lewo','stoi','zwłoki','dotychczasowy']):d.text((Wt+c*C+64,13),t,font=f2,fill=(200,200,200),anchor='mm')
+    for c,t in enumerate(['przód','w prawo','tył','w lewo','stoi','zwłoki','oryginał Tibii']):d.text((Wt+c*C+64,13),t,font=f2,fill=(200,200,200),anchor='mm')
     for r,(n,a,s,_) in enumerate(R):
         d.text((10,26+r*C+50),a,font=F,fill=(240,240,240));d.text((10,26+r*C+72),s,font=f2,fill=(170,170,170))
         ims=[Image.open(f'fr/{n}/walk_{k}_{p}.png') for k in(2,1,0,3)]+[Image.open(f'fr/{n}/idle_2_{p//2}.png'),Image.open(f'fr/{n}/corpse.png'),O[n][p]]
@@ -29,4 +29,4 @@ for p in range(8):
             t=fl.crop((c*128,r*128,c*128+128,r*128+128));i2=im.resize((128,128),0);t.alpha_composite(i2);o.paste(t.convert('RGB'),(Wt+c*C,26+r*C))
     fr.append(o)
 pal=fr[0].quantize(256,dither=0);q=[f.quantize(palette=pal,dither=0) for f in fr]
-q[0].save('nowe-potwory.gif',save_all=True,append_images=q[1:],duration=130,loop=0);fr[3].save('nowe-potwory.png')
+q[0].save('nowe-potwory-v2.gif',save_all=True,append_images=q[1:],duration=130,loop=0);fr[3].save('nowe-potwory-v2.png')
