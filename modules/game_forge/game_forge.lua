@@ -84,6 +84,9 @@ local function resetInfo()
     ForgeController.fusion.canFusion = false
     ForgeController.fusion.chanceImprovedChecked = false
     ForgeController.fusion.reduceTierLossChecked = false
+    if ForgeController.fusion.refreshLabels then
+        ForgeController.fusion.refreshLabels()
+    end
     ForgeController.fusion.dustLabel = ForgeController.fusion.dust
     replaceTableContents(ForgeController.fusion.currentList, ForgeController.fusion.items)
     ForgeController.showResult = false
@@ -568,16 +571,18 @@ ForgeController.fusion = {
     grades = {},
     dust = 100,
     convergenceDust = 130,
-    reduceTierLoss = 50,
-    reduceTierLossLabel = "100%",
+    reduceTierLoss = 15,
+    reduceTierLossLabel = "50%",
     reduceTierLossButtonClip = buttonClip,
     reduceTierLossChecked = false,
-    reduceTierLossBase = 100,
-    chanceImprovedLabel = "50%",
+    reduceTierLossBase = 50,
+    chanceImprovedLabel = "65%",
     chanceImprovedButtonClip = buttonClip,
     chanceImprovedChecked = false,
-    chanceImproved = 15,
-    chanceBase = 50,
+    chanceImproved = 20,
+    chanceBase = 65,
+    improveButtonLabel = "Improve to 85%",
+    reduceButtonLabel = "Reduce to 15%",
     dustLabel = 100,
     hasConvergence = false,
     isConvergence = false,
@@ -595,6 +600,16 @@ ForgeController.fusion = {
 ForgeController.fusion.handleSelect = function(item)
     ForgeController.fusion.selectedTarget = cloneValue(ForgeController.baseSelected)
     ForgeController:handleSelect(ForgeController.fusion, item, false)
+end
+
+-- Recomputes every fusion chance label from the current rates and the core toggles.
+ForgeController.fusion.refreshLabels = function()
+    local fusion = ForgeController.fusion
+    local improved = fusion.chanceBase + fusion.chanceImproved
+    fusion.chanceImprovedLabel = tostring(fusion.chanceImprovedChecked and improved or fusion.chanceBase) .. "%"
+    fusion.reduceTierLossLabel = tostring(fusion.reduceTierLossChecked and fusion.reduceTierLoss or fusion.reduceTierLossBase) .. "%"
+    fusion.improveButtonLabel = string.format("Improve to %d%%", improved)
+    fusion.reduceButtonLabel = string.format("Reduce to %d%%", fusion.reduceTierLoss)
 end
 
 -- Store callback in ForgeController to prevent garbage collection
@@ -619,6 +634,7 @@ ForgeController.fusion.exaltedCoreImprovements = function(currentType)
             ForgeController.fusion.reduceTierLossLabel = tostring(ForgeController.fusion.reduceTierLossBase) .. "%"
         end
     end
+    ForgeController.fusion.refreshLabels()
 end
 
 function ForgeController:toggleFusionMenu()
@@ -959,9 +975,20 @@ function forgeData(data)
     ForgeController.fusion.grades = data.fusionGrades or {}
     ForgeController.fusion.convergenceDust = data.convergenceFusionDust or 130
     ForgeController.fusion.dust = data.normalDustFusion or 100
-    ForgeController.fusion.reduceTierLoss = data.fusionReduceTierLoss or 50
-    ForgeController.fusion.chanceImproved = data.fusionChanceImproved or 15
-    ForgeController.fusion.chanceBase = data.fusionChanceBase or 50
+    if g_game.getClientVersion() >= 1532 then
+        -- 15.25+ no longer sends the fusion rates; mirror the KillerOTS server config
+        -- (forgeBaseSuccessRate, forgeBonusSuccessRate, forgeTierLossBase, forgeTierLossReduction).
+        ForgeController.fusion.chanceBase = 65
+        ForgeController.fusion.chanceImproved = 20
+        ForgeController.fusion.reduceTierLossBase = 50
+        ForgeController.fusion.reduceTierLoss = 15
+    else
+        ForgeController.fusion.reduceTierLoss = data.fusionReduceTierLoss or 50
+        ForgeController.fusion.chanceImproved = data.fusionChanceImproved or 15
+        ForgeController.fusion.chanceBase = data.fusionChanceBase or 50
+        ForgeController.fusion.reduceTierLossBase = 100
+    end
+    ForgeController.fusion.refreshLabels()
     ForgeController.fusion.hasConvergence = data.hasConvergence or false
     ForgeController.fusion.dustLabel = ForgeController.fusion.dust
     -- FUSION

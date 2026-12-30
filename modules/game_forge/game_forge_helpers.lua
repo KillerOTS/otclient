@@ -340,7 +340,7 @@ function Helpers.handleDescription(data, currentType)
             data.description =
             "Click here if you do not want to use the exalted core. Note that you will lose the chance to keep the tier on the second item in case the fusion fails."
         else
-            local reduceLoss = data.fusion.reduceTierLoss
+            local reduceLoss = 100 - data.fusion.reduceTierLoss
             data.description =
                 string.format(
                     "Reduce your losses! Click here to pay one exalted core and with that get a %d%% chance of keeping the tier of the second item in case the fusion fails.",

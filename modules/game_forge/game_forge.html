@@ -1,4 +1,4 @@
-﻿<link href="game_forge.css" />
+<link href="game_forge.css" />
 <html>
   <div style="width: 100%; height: 100%" placement="center">
     <window
@@ -254,7 +254,7 @@
                   onhover="self:handleDescription('fusion-improve-chance')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span style="width: 78px">Success Rate:</span>
+                    <span>Success Rate:</span>
                     <span
                       class="fusion-text-chance"
                       *color="self:getColor('improve-chance')"
@@ -266,10 +266,9 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.chanceImprovedChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
-                      style="width: 106px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
-                      Improve to 65%
+                      {{self.fusion.improveButtonLabel}}
                     </button>
                     <div class="fusion-text-chance-cost">
                       <p *color="self:getColor('improve-chance-cost')" style="padding-left: -10px;">1</p>
@@ -288,7 +287,7 @@
                   onhover="self:handleDescription('fusion-reduce-loss')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span style="width: 78px">Tier Loss:</span>
+                    <span>Tier Loss:</span>
                     <span
                       class="fusion-text-chance"
                       *color="self:getColor('reduce-loss')"
@@ -300,10 +299,10 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
-                      style="width: 106px"
+                      style="width: 98px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
-                      Reduce to 50%
+                      {{self.fusion.reduceButtonLabel}}
                     </button>
                     <div class="fusion-text-chance-cost">
                       <p *color="self:getColor('reduce-loss-cost')" style="padding-left: -10px;">1</p>
