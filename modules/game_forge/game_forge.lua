@@ -201,7 +201,32 @@ ForgeController.baseSelected = {
     targetTier = 0
 }
 
+-- KillerOTS forge options over extended opcode 111 (server: forge_options.lua):
+--   server -> client: "state;<backpack 0|1>"; client -> server: "request" | "backpack;<0|1>"
+local FORGE_OPTIONS_OPCODE = 111
+ForgeController.resultToBackpack = false
+
+local function onForgeOptions(protocol, opcode, buffer)
+    local backpack = buffer:match("^state;([01])$")
+    if backpack then
+        ForgeController.resultToBackpack = backpack == "1"
+    end
+end
+
+local function sendForgeOptions(buffer)
+    local protocol = g_game.getProtocolGame()
+    if protocol then
+        protocol:sendExtendedOpcode(FORGE_OPTIONS_OPCODE, buffer)
+    end
+end
+
+function ForgeController:toggleResultToBackpack()
+    ForgeController.resultToBackpack = not ForgeController.resultToBackpack
+    sendForgeOptions(ForgeController.resultToBackpack and "backpack;1" or "backpack;0")
+end
+
 function ForgeController:onInit()
+    ProtocolGame.registerExtendedOpcode(FORGE_OPTIONS_OPCODE, onForgeOptions)
     -- Register g_game events at module init, before any login. Registering them in
     -- onGameStart loses the race against the login packet burst: the forge base
     -- data (0x86) arrives first, the "no handler" result is cached, and the window
@@ -216,6 +241,7 @@ function ForgeController:onInit()
 end
 
 function ForgeController:terminate()
+    ProtocolGame.unregisterExtendedOpcode(FORGE_OPTIONS_OPCODE, onForgeOptions)
     -- Clean up any pending events
     removeForgeEvents()
     ForgeController.resultTimeout = nil
@@ -448,7 +474,7 @@ function ForgeController:resultSystemEvent()
                 ForgeController.result.rightItemId = -1
                 ForgeController.result.rightTier = 0
             end
-            scheduleForgeEvent('clearRightItem', ForgeController.callbacks.clearRightItem, 1000)
+            scheduleForgeEvent('clearRightItem', ForgeController.callbacks.clearRightItem, 500)
         end
         return
     end
@@ -458,7 +484,7 @@ function ForgeController:resultSystemEvent()
     ForgeController.callbacks.continueAnimation = function()
         ForgeController:resultSystemEvent()
     end
-    scheduleForgeEvent('continueAnimation', ForgeController.callbacks.continueAnimation, 750)
+    scheduleForgeEvent('continueAnimation', ForgeController.callbacks.continueAnimation, 250)
 end
 
 function forgeResultData(rawData)
@@ -559,7 +585,7 @@ function forgeResultData(rawData)
     ForgeController.callbacks.startResultAnimation = function()
         ForgeController:resultSystemEvent()
     end
-    scheduleForgeEvent('startResultAnimation', ForgeController.callbacks.startResultAnimation, 750)
+    scheduleForgeEvent('startResultAnimation', ForgeController.callbacks.startResultAnimation, 250)
 end
 
 local buttonClip = { x = 0, y = 0, width = 43, height = 20 }

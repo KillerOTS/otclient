@@ -317,6 +317,12 @@ function Helpers.handleDescription(data, currentType)
         end
     end
 
+    if currentType == "result-to-backpack" then
+        data.description =
+        "When checked, fused and transferred items go straight into your backpack instead of an exaltation chest. If your backpack lacks space, you still get the chest."
+        return
+    end
+
     if currentType == "fusion-improve-chance" then
         local baseImproveChance = data.fusion.chanceBase
         local improvedChance = data.fusion.chanceImproved

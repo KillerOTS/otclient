@@ -109,6 +109,16 @@
                     >Convergence</label
                   >
                 </div>
+                <div class="transfer-select-convergence" onhover="self:handleDescription('result-to-backpack')">
+                  <input
+                    id="fusion_result_backpack"
+                    type="checkbox"
+                    *checked="self.resultToBackpack"
+                    onchange="self:toggleResultToBackpack()"
+                  /><label style="margin-left: 2px" for="fusion_result_backpack"
+                    >To backpack</label
+                  >
+                </div>
               </div>
               <div
                 style="width: 66px; position: relative"
@@ -503,6 +513,16 @@
                     onchange="self:toggleConvergence(true)"
                   /><label style="margin-left: 2px" for="transfer_convergence"
                     >Convergence</label
+                  >
+                </div>
+                <div class="transfer-select-convergence" onhover="self:handleDescription('result-to-backpack')">
+                  <input
+                    id="transfer_result_backpack"
+                    type="checkbox"
+                    *checked="self.resultToBackpack"
+                    onchange="self:toggleResultToBackpack()"
+                  /><label style="margin-left: 2px" for="transfer_result_backpack"
+                    >To backpack</label
                   >
                 </div>
               </div>
