@@ -254,7 +254,7 @@
                   onhover="self:handleDescription('fusion-improve-chance')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span>Success Rate:</span>
+                    <span class="fusion-text-label">Success Rate:</span>
                     <span
                       class="fusion-text-chance"
                       *color="self:getColor('improve-chance')"
@@ -287,7 +287,7 @@
                   onhover="self:handleDescription('fusion-reduce-loss')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span>Tier Loss:</span>
+                    <span class="fusion-text-label">Tier Loss:</span>
                     <span
                       class="fusion-text-chance"
                       *color="self:getColor('reduce-loss')"
@@ -300,7 +300,6 @@
                       *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
                       *text="self.fusion.reduceButtonLabel"
-                      style="width: 98px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
                     </button>
@@ -601,7 +600,7 @@
                   <UIItem style="item-id: 37160" />
                 </div>
                 <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('transfer-dust')" style="margin-top: 5px">
+                  <p *color="self:getColor('transfer-dust')">
                     {{self.transfer.dustLabel}}
                   </p>
                   <img placement="center-right"
@@ -621,7 +620,7 @@
                   <UIItem style="item-id: 37110" />
                 </div>
                 <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('transfer-exalted')" style="margin-top: 5px">
+                  <p *color="self:getColor('transfer-exalted')">
                     {{self.transfer.exaltedCoresLabel }}
                   </p>
                   <img placement="center-right"
