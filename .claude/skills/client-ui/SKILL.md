@@ -20,6 +20,7 @@ widget rectangles. Read the PNGs, and compare rectangles with the user's screens
 - Run it on the unchanged files first, and confirm it reproduces the reported problem.
 - **Open the window the way the game does**, then switch tabs and states (no cores, convergence). A tab built by `*if` after opening can lay out differently from one present at load. The forge opens on Conversion, and a preview that started on Fusion hid a clipped-button bug.
 - For a new window, add a case in `preview/cases/`: load the module's html, set fake data, call `dumpTree(widget)` and `shoot(widget, 'name.png')`.
+- A popup drawn over hidden windows leaves stale pixels behind in the shot. That is the harness, not the client: nothing repaints the area. `cases/threat.lua` shows how to preview a side-panel widget with fake server data.
 - To try variants without touching the repo, edit the copy in `<out-dir>/modules` and pass `--no-sync` as the third argument.
 - Keep scheduled callbacks in globals. The engine holds them weakly, and a local one dies with "expired lua function".
 - The copy has no Tibia assets, so item and creature sprites are blank. Check those in the game.

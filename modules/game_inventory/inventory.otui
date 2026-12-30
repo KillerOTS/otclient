@@ -160,13 +160,25 @@ PhantomMiniWindow
 
     Button
       id: threat
-      !text: tr('Threat')
+      text: -
       anchors.right: standPosture.right
       anchors.top: pvp.bottom
       margin-top: 4
       size: 44 20
-      font: cipsoftFont
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      text-offset: 9 0
       @onClick: modules.game_threat.showMenu(self)
+
+      UIWidget
+        id: flame
+        image-source: /images/game/threat/flames
+        image-clip: 0 0 12 14
+        size: 12 14
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: -3
+        phantom: true
 
     WhiteHandBox
       id: whiteHandBox

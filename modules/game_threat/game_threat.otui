@@ -1,0 +1,58 @@
+ThreatFlame < UIWidget
+  size: 12 14
+  image-source: /images/game/threat/flames
+  image-clip: 0 0 12 14
+  phantom: true
+
+ThreatMenu < PopupMenu
+  padding: 4
+
+ThreatMenuTitle < Label
+  height: 18
+  font: Verdana Bold-11px
+  color: #dfdfdf
+  text-align: center
+  phantom: true
+
+ThreatMenuNote < Label
+  height: 17
+  font: verdana-11px-rounded
+  color: #ff9854
+  text-align: center
+  phantom: true
+
+ThreatMenuRow < UIButton
+  height: 20
+  background-color: alpha
+
+  $hover !disabled:
+    background-color: #ffffff26
+
+  $on:
+    background-color: #00000059
+
+  ThreatFlame
+    id: flame
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
+  Label
+    id: name
+    anchors.left: flame.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 7
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: multiplier
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    font: verdana-11px-rounded
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true

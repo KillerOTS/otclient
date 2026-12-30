@@ -4,7 +4,15 @@
 --   client -> server: "request" | "set;<level>"
 local THREAT_OPCODE = 110
 
+-- Flame colour by level: grey 0, yellow 1-3, orange 4-6, red 7-9, purple 10.
+local FLAME_WIDTH, FLAME_HEIGHT = 12, 14
+
 local state = nil
+
+local function setFlame(widget, level)
+    local tier = math.min(math.ceil(level / 3), 4)
+    widget:setImageClip({ x = tier * FLAME_WIDTH, y = 0, width = FLAME_WIDTH, height = FLAME_HEIGHT })
+end
 
 local function getButton()
     local inventory = modules.game_inventory
@@ -38,12 +46,14 @@ local function refreshButton()
     end
 
     if not state then
-        button:setText("Threat")
+        button:setText("-")
+        setFlame(button.flame, 0)
         button:setTooltip(tr("Threat level"))
         return
     end
 
-    button:setText(string.format("Threat %d", state.current))
+    button:setText(tostring(state.current))
+    setFlame(button.flame, state.current)
     local tooltip = string.format("Your Threat level: %s\nHighest unlocked: %d", describe(state.current), state.unlocked)
     if state.effective ~= state.current then
         tooltip = tooltip .. string.format("\nYour party plays at %s", describe(state.effective))
@@ -81,25 +91,49 @@ function showMenu(button)
     end
 
     local inPz = isInProtectionZone()
-    local menu = g_ui.createWidget('PopupMenu')
+    local menu = g_ui.createWidget('ThreatMenu')
     menu:setGameMenu(true)
 
-    if not inPz then
-        menu:addOption(tr("You can change Threat only in a protection zone"), function() end, nil, true)
-        menu:addSeparator()
-    end
+    g_ui.createWidget('ThreatMenuTitle', menu):setText(tr('Threat level'))
+    g_ui.createWidget('HorizontalSeparator', menu)
 
     for level = 0, state.unlocked do
         local selected = level == state.current
-        local label = describe(level)
+        local row = g_ui.createWidget('ThreatMenuRow', menu)
+        setFlame(row.flame, level)
+        row.name:setText(string.format("Threat %d", level))
+        row.multiplier:setText(state.multipliers[level + 1] and "x" .. state.multipliers[level + 1] or "")
+        row:setOn(selected)
+        row:setEnabled(inPz and not selected)
         if selected then
-            label = label .. "  (current)"
+            row.name:setColor('#ffffff')
+            row.multiplier:setColor('#ffffff')
+        elseif not inPz then
+            row.flame:setOpacity(0.5)
+            row.name:setColor('#8a8a8a')
+            row.multiplier:setColor('#8a8a8a')
         end
-        menu:addOption(label, function()
+        row.onClick = function()
+            menu:destroy()
             sendToServer(string.format("set;%d", level))
-        end, nil, selected or not inPz)
+        end
     end
 
+    local notes = {}
+    if state.effective ~= state.current then
+        notes[#notes + 1] = tr('Party plays at Threat %d', state.effective)
+    end
+    if not inPz then
+        notes[#notes + 1] = tr('Only in a protection zone')
+    end
+    if #notes > 0 then
+        g_ui.createWidget('HorizontalSeparator', menu)
+        for _, note in ipairs(notes) do
+            g_ui.createWidget('ThreatMenuNote', menu):setText(note)
+        end
+    end
+
+    menu:setWidth(#notes > 0 and 186 or 150)
     local pos = button:getPosition()
     menu:display({ x = pos.x, y = pos.y + button:getHeight() })
 end
@@ -116,6 +150,7 @@ local function onGameEnd()
 end
 
 function init()
+    g_ui.importStyle('game_threat')
     ProtocolGame.registerExtendedOpcode(THREAT_OPCODE, onExtendedOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     if g_game.isOnline() then
