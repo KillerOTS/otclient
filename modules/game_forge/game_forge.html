@@ -143,8 +143,8 @@
           <div class="transfer-select-container" style="margin-top: 8px">
             <span class="transfer-header">{{self.fusion.title}}</span>
             <div class="transfer-requirements-wrapper">
+              <div *if="self.fusion.isConvergence" class="fusion-convergence-list">
               <div
-                *if="self.fusion.isConvergence"
                 background-color="lightblue"
                 height="85"
                 image-size="155 90"
@@ -182,6 +182,7 @@
                     <label class="item-count">{{item.count}}</label>
                   </div>
                 </div>
+              </div>
               </div>
               <div
                 class="transfer-requirement-item-container"

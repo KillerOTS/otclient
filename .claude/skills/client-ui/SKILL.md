@@ -18,6 +18,7 @@ It runs a muted, off-screen copy of the client and writes `<out-dir>/user/*.png`
 widget rectangles. Read the PNGs, and compare rectangles with the user's screenshot.
 
 - Run it on the unchanged files first, and confirm it reproduces the reported problem.
+- **Open the window the way the game does**, then switch tabs and states (no cores, convergence). A tab built by `*if` after opening can lay out differently from one present at load. The forge opens on Conversion, and a preview that started on Fusion hid a clipped-button bug.
 - For a new window, add a case in `preview/cases/`: load the module's html, set fake data, call `dumpTree(widget)` and `shoot(widget, 'name.png')`.
 - To try variants without touching the repo, edit the copy in `<out-dir>/modules` and pass `--no-sync` as the third argument.
 - Keep scheduled callbacks in globals. The engine holds them weakly, and a local one dies with "expired lua function".
@@ -34,6 +35,8 @@ Global defaults: `data/styles/html.css`, `data/styles/custom.css`. Examples: `do
 - **Negative heights are deliberate.** They subtract from that padding. Measured on a button: `height: -5px` gives 15 px, `height: 20px` gives 40 px, `width: 30px` gives 50 px. Do not "correct" them to positive values.
 - **Flex shrinks everything**, even items with an explicit `width`. Text is then wrapped or painted over its neighbour. Give fixed items `flex-shrink: 0` and check that widths, padding and margins add up to the container.
 - **A flex button with `*text` and no width collapses** to its padding (10 px in the forge). Give it a width.
+- **Stretched height is not reliable** for items created later by `*if`: a button got 6 px instead of 20. Set `min-height` and `max-height`.
+- **`overflow: scroll` adds a scrollbar as a sibling widget.** `*if` on the scrolling element leaves that bar behind, taking space in a flex row. Put `*if` on a wrapper around it.
 - **Fonts:** text inside `<button>text</button>` is a child node with the default font. `*text="..."` draws on the button itself in `cipsoftFont`. Switching between them changes the look, so set `font` explicitly.
 - `--name: value` in CSS sets the OTUI property `name` (`--image-source`, `--text-offset`); it is not a CSS variable.
 - `align-items: center` on a block parent centres the child vertically. An extra `margin-top` pushes it out of the frame.

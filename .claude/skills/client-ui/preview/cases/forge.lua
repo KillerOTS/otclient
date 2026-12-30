@@ -2,7 +2,7 @@
 -- binding stops all later bindings from updating.
 g_game.enableFeature(GameForgeConvergence)
 local F = modules.game_forge.ForgeController
-F.currentTab = 'fusion'
+F.currentTab = 'conversion' -- the tab the game opens on; Fusion must survive being switched to
 F.rawCurrentGold, F.rawPrice, F.currentDust = 4000, 0, 1105
 F.currentGold, F.formattedPrice = '1,234,567,890', '???'
 F.currentSlivers, F.currentExaltedCores = 88, 12
@@ -20,4 +20,4 @@ function forgeStep()
         shoot(F.ui, 'forge_' .. tabs[i]:lower() .. '.png', forgeStep)
     end, 700)
 end
-forgeStep()
+FORGE_START = scheduleEvent(forgeStep, 500)
