@@ -170,13 +170,13 @@
 }
 .transfer-select-arrows-container {
   padding-left: 35px;
-  padding-top: 20px;
+  padding-top: 8px;
   width: 115px;
-  height: 50px;
+  height: 40px;
 }
 .transfer-select-convergence {
   padding-left: 8px;
-  margin-top: 15px;
+  margin-top: 5px;
   width: 100px;
 }
 .transfer-requirements-wrapper {
