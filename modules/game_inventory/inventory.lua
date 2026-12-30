@@ -198,6 +198,14 @@ local function onFreeCapacityChange(player, freeCapacity)
     end
 end
 
+-- Threat button of the full inventory panel (modules/game_threat drives it).
+function getThreatButton()
+    if not inventoryController.ui or not inventoryController.ui.onPanel then
+        return nil
+    end
+    return inventoryController.ui.onPanel.threat
+end
+
 function getIconsPanelOn()
     return inventoryController.ui.onPanel.icons
 end

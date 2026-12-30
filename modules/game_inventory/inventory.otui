@@ -158,6 +158,16 @@ PhantomMiniWindow
         image-clip: 0 20 44 21
 
 
+    Button
+      id: threat
+      !text: tr('Threat')
+      anchors.right: standPosture.right
+      anchors.top: pvp.bottom
+      margin-top: 4
+      size: 44 20
+      font: cipsoftFont
+      @onClick: modules.game_threat.showMenu(self)
+
     WhiteHandBox
       id: whiteHandBox
       anchors.right: parent.right

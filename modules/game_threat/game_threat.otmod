@@ -1,0 +1,9 @@
+Module
+  name: game_threat
+  description: Threat level button (KillerOTS): shows and changes the player's Threat level
+  author: KillerOTS
+  website: None
+  sandboxed: true
+  scripts: [ game_threat ]
+  @onLoad: init()
+  @onUnload: terminate()
