@@ -193,7 +193,7 @@ function Helpers.handleDescription(data, currentType)
             data.description = "You do not have enough dust to raise the limit."
 
             data.description = string.format("Click here to spend %d dust to increase your limit from %d to %d.",
-                data.conversion.dustMaxIncreaseCost, dustMax, dustMax + 1)
+                data.conversion.dustMaxIncreaseCost, dustMax, dustMax + data.conversion.getDustLimitStep())
         end
         return
     end

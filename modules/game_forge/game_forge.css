@@ -87,7 +87,7 @@
 
 }
 .fusion-text-chance {
-  margin-left: 60px;
+  margin-left: 4px;
   color: #d33c3c;
 }
 .fusion-text-chance-cost {
@@ -99,6 +99,7 @@
   display: block;
   height: 20px;
   width: 25px;
+  margin-left: 4px;
 }
 
 /* FUSION MENU */
@@ -439,7 +440,7 @@
   text-align: center;
 }
 .base-dust-resource-bg {
-  width: 80px;
+  width: 104px;
   height: 20px;
 }
 

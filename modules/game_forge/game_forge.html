@@ -254,7 +254,7 @@
                   onhover="self:handleDescription('fusion-improve-chance')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span>Success Rate:</span>
+                    <span style="width: 78px">Success Rate:</span>
                     <span
                       class="fusion-text-chance"
                       *color="self:getColor('improve-chance')"
@@ -266,6 +266,7 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.chanceImprovedChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
+                      style="width: 106px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
                       Improve to 65%
@@ -287,10 +288,9 @@
                   onhover="self:handleDescription('fusion-reduce-loss')"
                 >
                   <div class="fusion-buttons-text-container">
-                    <span>Tier Loss:</span>
+                    <span style="width: 78px">Tier Loss:</span>
                     <span
                       class="fusion-text-chance"
-                      style="margin-left: 50px"
                       *color="self:getColor('reduce-loss')"
                       >{{self.fusion.reduceTierLossLabel}}</span
                     >
@@ -300,7 +300,7 @@
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
-                      style="width: 98px"
+                      style="width: 106px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
                       Reduce to 50%
@@ -622,7 +622,7 @@
                   <UIItem style="item-id: 37110" />
                 </div>
                 <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('transfer-exalted')" style="margin-top: 12px">
+                  <p *color="self:getColor('transfer-exalted')" style="margin-top: 5px">
                     {{self.transfer.exaltedCoresLabel }}
                   </p>
                   <img placement="center-right"

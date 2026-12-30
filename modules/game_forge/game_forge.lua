@@ -47,13 +47,7 @@ function ForgeController:onGameStart()
         self.callbacks.forgeResultData = forgeResultData
         self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
         
-        self:registerEvents(g_game, {
-            onBrowseForgeHistory = self.callbacks.onBrowseForgeHistory,
-            forgeData = self.callbacks.forgeData,
-            onOpenForge = self.callbacks.onOpenForge,
-            onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
-            forgeResultData = self.callbacks.forgeResultData
-        })
+        -- g_game events are registered in onInit (see the note there).
 
         if not ForgeButton then
             ForgeButton = modules.game_mainpanel.addToggleButton('ForgeButton', tr('Open Exaltation Forge'),
@@ -205,6 +199,17 @@ ForgeController.baseSelected = {
 }
 
 function ForgeController:onInit()
+    -- Register g_game events at module init, before any login. Registering them in
+    -- onGameStart loses the race against the login packet burst: the forge base
+    -- data (0x86) arrives first, the "no handler" result is cached, and the window
+    -- then keeps showing defaults (dust limit 100/225) for the whole session.
+    self:registerEvents(g_game, {
+        onBrowseForgeHistory = function(...) onBrowseForgeHistory(...) end,
+        forgeData = function(...) forgeData(...) end,
+        onOpenForge = function(...) onOpenForge(...) end,
+        onResourcesBalanceChange = function() ForgeController:updateResourceBalances() end,
+        forgeResultData = function(...) forgeResultData(...) end
+    })
 end
 
 function ForgeController:terminate()
@@ -1122,8 +1127,23 @@ ForgeController.conversion = {
     },
 }
 
+-- 15.25+ dust limit: starts at 100, each upgrade adds 20 and costs 25 + completed upgrades.
+-- Older clients: each upgrade adds 1 and costs (current limit - 75).
+local function isModernDustLimit()
+    return g_game.getClientVersion() >= 1532
+end
+
+function ForgeController.conversion.getDustLimitStep()
+    return isModernDustLimit() and 20 or 1
+end
+
 function ForgeController.conversion.handleButtons()
     local dustMax = ForgeController.conversion.dustMax or 100
+    if isModernDustLimit() then
+        ForgeController.conversion.dustMaxIncreaseCost = 25 + math.floor(math.max(dustMax - 100, 0) / 20)
+    else
+        ForgeController.conversion.dustMaxIncreaseCost = dustMax - 75
+    end
     ForgeController.conversion.disableDustConversion = ForgeController.currentDust <
         ForgeController.conversion.necessaryDustToSliver
     ForgeController.conversion.disableSliverConversion = ForgeController.currentSlivers <
@@ -1136,7 +1156,8 @@ function ForgeController.conversion.handleButtons()
         ForgeController.conversion.dustMaxLabel = "Maximum Reached"
         ForgeController.conversion.disableIncreaseDustLimit = true
     else
-        ForgeController.conversion.dustMaxLabel = string.format("Raise limit from\n%d to %d", dustMax, dustMax + 1)
+        ForgeController.conversion.dustMaxLabel = string.format("Raise limit from\n%d to %d", dustMax,
+            dustMax + ForgeController.conversion.getDustLimitStep())
     end
 end
 
@@ -1148,7 +1169,7 @@ function ForgeController.conversion.toggle(conversionType)
 
     if conversionType == ForgeController.conversion.types.DUST2SLIVER then
         local dustBalance = player:getResourceBalance(ResourceTypes.FORGE_DUST) or 0
-        if dustBalance <= ForgeController.conversion.necessaryDustToSliver then
+        if dustBalance < ForgeController.conversion.necessaryDustToSliver then
             return
         end
         g_game.forgeRequest(conversionType)
@@ -1157,7 +1178,7 @@ function ForgeController.conversion.toggle(conversionType)
 
     if conversionType == ForgeController.conversion.types.SLIVER2CORE then
         local sliverBalance = player:getResourceBalance(ResourceTypes.FORGE_SLIVER) or 0
-        if sliverBalance <= ForgeController.conversion.sliverToCore then
+        if sliverBalance < ForgeController.conversion.sliverToCore then
             return
         end
         g_game.forgeRequest(conversionType)
@@ -1182,6 +1203,8 @@ function ForgeController.conversion.toggle(conversionType)
 end
 
 function ForgeController:resetTabsClip()
+    -- A description belongs to the tab that set it; clear it when switching tabs.
+    self.description = ""
     self.fusion.clip = { x = 0, y = 0, width = 116, height = 34 }
     self.transfer.clip = { x = 0, y = 0, width = 116, height = 34 }
     self.conversion.clip = { x = 0, y = 0, width = 116, height = 34 }
