@@ -572,7 +572,7 @@ function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
         for _, child in ipairs(widget:getChildren()) do
             if child:getId() == 'lblPrice' then
                 local price = tonumber(child:getText()) or 0
-                local balance = child.transferableOnly and getTransferableCoins or getTibiaCoins
+                local balance = getTibiaCoins
                 child:setColor(balance < price and "#d33c3c" or "white")
             else
                 recolour(child)
@@ -665,12 +665,12 @@ function onParseStoreCreateProducts(storeProducts)
                 offerI:getChildById('count'):setText(subOffer.count .. "x")
             end
             fixServerNoSend0xF2()
-            -- The first balance is the total (it already includes transferable coins); only offers that
-            -- require transferable coins are limited to the transferable part.
-            local totalCoins, transferableCoins = getCoinsBalance()
+            -- The first balance is the total (it already includes transferable coins), and the server
+            -- lets every offer be paid with both kinds together.
+            local totalCoins = getCoinsBalance()
             local isTransferable = subOffer.coinType == GameStore.CoinType.Transferable
             local price = subOffer.price
-            local balance = isTransferable and transferableCoins or totalCoins
+            local balance = totalCoins
             priceLabel:setColor(balance < price and "#d33c3c" or "white")
             priceLabel.transferableOnly = isTransferable
 
@@ -1057,7 +1057,9 @@ function chooseOffert(self, focusedChild)
         end
 
         local isTransferable = offer.coinType == GameStore.CoinType.Transferable
-        local currentBalance = isTransferable and transferableCoins or (normalCoins + transferableCoins)
+        -- The server lets every offer be paid with regular and transferable coins together, and the
+        -- first balance it sends is already that total.
+        local currentBalance = normalCoins
 
         if isTransferable then
             priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
