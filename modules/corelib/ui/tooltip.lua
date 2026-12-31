@@ -183,20 +183,23 @@ function g_tooltip.display(text)
         return
     end
     
-    -- Convert to string if not already
-    if type(text) ~= "string" then
-        text = tostring(text)
-    end
-    
-    if text:len() == 0 then
-        return
-    end
-    
     if not toolTipLabel then
         return
     end
 
-    toolTipLabel:setText(text)
+    -- A table is colored text built with setStringColor: { text, color, text, color, ... }.
+    if type(text) == "table" then
+        if #text == 0 then
+            return
+        end
+        toolTipLabel:setColoredText(text)
+    else
+        text = tostring(text)
+        if text:len() == 0 then
+            return
+        end
+        toolTipLabel:setText(text)
+    end
     toolTipLabel:resizeToText()
     toolTipLabel:resize(toolTipLabel:getWidth() + 4, toolTipLabel:getHeight() + 4)
     toolTipLabel:show()
