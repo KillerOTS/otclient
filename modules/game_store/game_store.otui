@@ -255,7 +255,7 @@ StoreWindow
     image-source: /game_cyclopedia/images/button_clear_search
     image-color: white
     opacity: 0.8
-    @onClick: modules.game_store.search()
+    @onClick: self:getParent():getChildById('SearchEdit'):clearText()
     $hover:
       opacity: 1.0
       image-color: white

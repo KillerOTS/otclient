@@ -495,6 +495,28 @@ function controllerShop:onInit()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
+
+    -- Search on Enter, and while typing once there are 3 or more letters.
+    local searchEvent = nil
+    controllerShop.ui.SearchEdit.onKeyPress = function(widget, keyCode)
+        if keyCode == KeyEnter then
+            search()
+            return true
+        end
+        return false
+    end
+    controllerShop.ui.SearchEdit.onTextChange = function(widget, text)
+        if searchEvent then
+            removeEvent(searchEvent)
+            searchEvent = nil
+        end
+        if text:len() >= 3 then
+            searchEvent = scheduleEvent(function()
+                searchEvent = nil
+                search()
+            end, 600)
+        end
+    end
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
     -- /*=============================================
@@ -1280,8 +1302,12 @@ end
 -- =============================================*/
 
 function search()
+    local text = controllerShop.ui.SearchEdit:getText()
+    if text:len() == 0 then
+        return
+    end
     if  controllerShop.ui.openedCategory ~= nil then
         close(controllerShop.ui.openedCategory)
     end
-    g_game.sendRequestStoreSearch(controllerShop.ui.SearchEdit:getText(), 0, 1)
+    g_game.sendRequestStoreSearch(text, 0, 1)
 end
