@@ -567,6 +567,19 @@ function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(getTibiaCoins))
     controllerShop.ui.lblCoins.lblTibiaTransfer:setText(string.format("(Including: %s",
         formatNumberWithCommas(getTransferableCoins)))
+    -- Recolour prices already on screen, which may have been drawn before the balance arrived.
+    local function recolour(widget)
+        for _, child in ipairs(widget:getChildren()) do
+            if child:getId() == 'lblPrice' then
+                local price = tonumber(child:getText()) or 0
+                local balance = child.transferableOnly and getTransferableCoins or getTibiaCoins
+                child:setColor(balance < price and "#d33c3c" or "white")
+            else
+                recolour(child)
+            end
+        end
+    end
+    recolour(controllerShop.ui)
 end
 
 function onParseStoreOfferDescriptions(offerId, description)
@@ -652,11 +665,14 @@ function onParseStoreCreateProducts(storeProducts)
                 offerI:getChildById('count'):setText(subOffer.count .. "x")
             end
             fixServerNoSend0xF2()
-            local coinsBalance2, coinsBalance1 = getCoinsBalance()
+            -- The first balance is the total (it already includes transferable coins); only offers that
+            -- require transferable coins are limited to the transferable part.
+            local totalCoins, transferableCoins = getCoinsBalance()
             local isTransferable = subOffer.coinType == GameStore.CoinType.Transferable
             local price = subOffer.price
-            local balance = isTransferable and coinsBalance1 or (coinsBalance1 + coinsBalance2)
+            local balance = isTransferable and transferableCoins or totalCoins
             priceLabel:setColor(balance < price and "#d33c3c" or "white")
+            priceLabel.transferableOnly = isTransferable
 
             if isTransferable then
                 priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
