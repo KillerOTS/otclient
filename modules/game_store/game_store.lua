@@ -278,6 +278,17 @@ local function getCoinsBalance()
     return normalCoins, transferableCoins
 end
 
+-- The one place that decides whether the player can pay a price. The server pays every offer from
+-- regular and transferable coins together, and the first balance it sends is already that total.
+local function canAfford(price)
+    local totalCoins = getCoinsBalance()
+    return totalCoins >= (tonumber(price) or 0)
+end
+
+local function colourPrice(priceLabel, price)
+    priceLabel:setColor(canAfford(price) and "white" or "#d33c3c")
+end
+
 local function fixServerNoSend0xF2()
     if a0xF2 then
         local player = g_game.getLocalPlayer()
@@ -571,9 +582,7 @@ function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     local function recolour(widget)
         for _, child in ipairs(widget:getChildren()) do
             if child:getId() == 'lblPrice' then
-                local price = tonumber(child:getText()) or 0
-                local balance = getTibiaCoins
-                child:setColor(balance < price and "#d33c3c" or "white")
+                colourPrice(child, child:getText())
             else
                 recolour(child)
             end
@@ -665,14 +674,8 @@ function onParseStoreCreateProducts(storeProducts)
                 offerI:getChildById('count'):setText(subOffer.count .. "x")
             end
             fixServerNoSend0xF2()
-            -- The first balance is the total (it already includes transferable coins), and the server
-            -- lets every offer be paid with both kinds together.
-            local totalCoins = getCoinsBalance()
             local isTransferable = subOffer.coinType == GameStore.CoinType.Transferable
-            local price = subOffer.price
-            local balance = totalCoins
-            priceLabel:setColor(balance < price and "#d33c3c" or "white")
-            priceLabel.transferableOnly = isTransferable
+            colourPrice(priceLabel, subOffer.price)
 
             if isTransferable then
                 priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
@@ -1057,9 +1060,6 @@ function chooseOffert(self, focusedChild)
         end
 
         local isTransferable = offer.coinType == GameStore.CoinType.Transferable
-        -- The server lets every offer be paid with regular and transferable coins together, and the
-        -- first balance it sends is already that total.
-        local currentBalance = normalCoins
 
         if isTransferable then
             priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
@@ -1067,11 +1067,10 @@ function chooseOffert(self, focusedChild)
             priceLabel:setIcon("images/ui/tibiaCoin")
         end
 
-        if currentBalance < offer.price then
-            priceLabel:setColor("#d33c3c")
+        colourPrice(priceLabel, offer.price)
+        if not canAfford(offer.price) then
             offerPanel:getChildById('btnBuy'):disable()
         else
-            priceLabel:setColor("white")
             offerPanel:getChildById('btnBuy'):enable()
         end
 
@@ -1114,10 +1113,7 @@ function chooseOffert(self, focusedChild)
 
             local function acceptFunc()
                 fixServerNoSend0xF2()
-                local latestNormal, latestTransferable = getCoinsBalance()
-                local latestCurrentBalance = latestNormal -- total of regular and transferable coins
-
-                if latestCurrentBalance >= offer.price then
+                if canAfford(offer.price) then
                     g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                     local closeWindow = function() destroyWindow(processingWindow) end
                     controllerShop.ui:hide()
