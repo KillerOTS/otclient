@@ -1115,7 +1115,7 @@ function chooseOffert(self, focusedChild)
             local function acceptFunc()
                 fixServerNoSend0xF2()
                 local latestNormal, latestTransferable = getCoinsBalance()
-                local latestCurrentBalance = isTransferable and latestTransferable or (latestNormal + latestTransferable)
+                local latestCurrentBalance = latestNormal -- total of regular and transferable coins
 
                 if latestCurrentBalance >= offer.price then
                     g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
