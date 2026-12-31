@@ -5232,13 +5232,15 @@ void ProtocolGame::parseMonkData(const InputMessagePtr& msg) {
 
 void ProtocolGame::parseCyclopediaHouseAuctionMessage(const InputMessagePtr& msg)
 {
-    msg->getU32(); // houseId
+    const uint32_t houseId = msg->getU32();
     const uint8_t typeValue = msg->getU8();
-    if (typeValue == 1) {
-        msg->getU8(); // 0x00
+    // Bid replies: a failed bid sends its error code (never 0); a successful bid sends 0x00
+    // followed by the success code (0 = holding the highest bid, 1 = outbid by a higher limit).
+    uint8_t index = msg->getU8();
+    if (typeValue == 1 && index == 0) {
+        index = msg->getU8();
     }
-    msg->getU8(); // index
-    // TO-DO Lua - Otui
+    g_lua.callGlobalField("g_game", "onCyclopediaHouseAuctionMessage", houseId, typeValue, index);
 }
 
 void ProtocolGame::parseCyclopediaHousesInfo(const InputMessagePtr& msg)
@@ -5267,54 +5269,64 @@ void ProtocolGame::parseCyclopediaHousesInfo(const InputMessagePtr& msg)
 
 void ProtocolGame::parseCyclopediaHouseList(const InputMessagePtr& msg)
 {
+    // Each house becomes a string map for Lua (numbers as decimal text; Lua converts them).
+    std::vector<std::map<std::string, std::string>> houses;
     const uint16_t housesCount = msg->getU16(); // housesCount
+    houses.reserve(housesCount);
     for (auto i = 0; i < housesCount; ++i) {
-        msg->getU32(); // clientId
+        std::map<std::string, std::string> house;
+        house["houseId"] = std::to_string(msg->getU32()); // clientId
         msg->getU8(); // 0x00 = Renovation, 0x01 = Available
 
         const auto type = static_cast<Otc::CyclopediaHouseState_t>(msg->getU8());
+        house["state"] = std::to_string(static_cast<int>(type));
         switch (type) {
             case Otc::CYCLOPEDIA_HOUSE_STATE_AVAILABLE: {
                 std::string bidderName = msg->getString();
                 const auto isBidder = static_cast<bool>(msg->getU8());
-                msg->getU8(); // disableIndex
+                house["bidName"] = bidderName;
+                house["isBidder"] = isBidder ? "1" : "0";
+                house["canBid"] = std::to_string(msg->getU8()); // disableIndex, 0 = can bid
 
                 if (!bidderName.empty()) {
-                    msg->getU32(); // bidEndDate
-                    msg->getU64(); // highestBid
+                    house["bidEnd"] = std::to_string(msg->getU32());
+                    house["highestBid"] = std::to_string(msg->getU64());
                     if (isBidder) {
-                        msg->getU64(); // bidHolderLimit
+                        house["bidHolderLimit"] = std::to_string(msg->getU64());
                     }
                 }
                 break;
             }
             case Otc::CYCLOPEDIA_HOUSE_STATE_RENTED: {
-                msg->getString(); // ownerName
-                msg->getU32(); // paidUntil
+                house["owner"] = msg->getString();
+                house["paidUntil"] = std::to_string(msg->getU32());
 
                 const auto isRented = static_cast<bool>(msg->getU8());
+                house["isOwner"] = isRented ? "1" : "0";
                 if (isRented) {
-                    msg->getU8(); // unknown
-                    msg->getU8(); // unknown
+                    house["canMoveOut"] = std::to_string(msg->getU8());
+                    house["canTransfer"] = std::to_string(msg->getU8());
                 }
                 break;
             }
             case Otc::CYCLOPEDIA_HOUSE_STATE_TRANSFER: {
-                msg->getString(); // ownerName
-                msg->getU32(); // paidUntil
+                house["owner"] = msg->getString();
+                house["paidUntil"] = std::to_string(msg->getU32());
                 const auto isOwner = static_cast<bool>(msg->getU8());
+                house["isOwner"] = isOwner ? "1" : "0";
                 if (isOwner) {
                     msg->getU8(); // unknown
                     msg->getU8(); // unknown
                 }
-                msg->getU32(); // bidEndDate
-                msg->getString(); // bidderName
+                house["transferTime"] = std::to_string(msg->getU32());
+                house["transferName"] = msg->getString();
                 msg->getU8(); // unknown
-                msg->getU64(); // internalBid
+                house["transferValue"] = std::to_string(msg->getU64());
 
                 const auto isNewOwner = static_cast<bool>(msg->getU8());
+                house["isNewOwner"] = isNewOwner ? "1" : "0";
                 if (isNewOwner) {
-                    msg->getU8(); // acceptTransferError
+                    house["canAcceptTransfer"] = std::to_string(msg->getU8());
                     msg->getU8(); // rejectTransferError
                 }
 
@@ -5324,24 +5336,26 @@ void ProtocolGame::parseCyclopediaHouseList(const InputMessagePtr& msg)
                 break;
             }
             case Otc::CYCLOPEDIA_HOUSE_STATE_MOVEOUT: {
-                msg->getString(); // ownerName
-                msg->getU32(); // paidUntil
+                house["owner"] = msg->getString();
+                house["paidUntil"] = std::to_string(msg->getU32());
 
                 const auto isOwner = static_cast<bool>(msg->getU8());
+                house["isOwner"] = isOwner ? "1" : "0";
                 if (isOwner) {
                     msg->getU8(); // unknown
                     msg->getU8(); // unknown
-                    msg->getU32(); // bidEndDate
+                    house["moveOutTime"] = std::to_string(msg->getU32());
                     msg->getU8(); // unknown
                 } else {
-                    msg->getU32(); // bidEndDate
+                    house["moveOutTime"] = std::to_string(msg->getU32());
                 }
 
                 break;
             }
         }
+        houses.push_back(std::move(house));
     }
-    // TO-DO Lua - Otui
+    g_lua.callGlobalField("g_game", "onCyclopediaHouseList", houses);
 }
 
 void ProtocolGame::parseSupplyStash(const InputMessagePtr& msg)

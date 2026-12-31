@@ -31,6 +31,7 @@ function showHouse()
     -- Cyclopedia.House.Data = json_data
 
     if not Cyclopedia.House.Loaded then
+        Cyclopedia.buildHouseCityList()
         for i = 1, #Cyclopedia.StateList do
             UI.TopBase.StatesOption:addOption(Cyclopedia.StateList[i].Title, i)
             UI.TopBase.StatesOption.onOptionChange = Cyclopedia.houseChangeState
@@ -309,14 +310,12 @@ function Cyclopedia.rejectTransfer()
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestRejectHouseTransfer(house.id)
-
-            Cyclopedia.House.ignore = true
+            Cyclopedia.sendHouseAction(7, house.id)
             --[[
             if Cyclopedia.House.lastTown then
-                g_game.requestShowHouses(Cyclopedia.House.lastTown)
+                Cyclopedia.requestHouses(Cyclopedia.House.lastTown)
             else
-                g_game.requestShowHouses("")
+                Cyclopedia.requestHouses("")
             end
             ]]--
 
@@ -384,10 +383,9 @@ function Cyclopedia.acceptTransfer()
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestAcceptHouseTransfer(house.id)
-            Cyclopedia.House.ignore = true
+            Cyclopedia.sendHouseAction(6, house.id)
 
-            -- g_game.requestShowHouses("")
+            Cyclopedia.requestHouses("")
             UI.TopBase.StatesOption:setOption("All States", true)
             UI.TopBase.SortOption:setOption("Sort by name", true)
         end
@@ -452,14 +450,12 @@ function Cyclopedia.cancelTransfer()
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestCancelHouseTransfer(house.id)
-
-            Cyclopedia.House.ignore = true
+            Cyclopedia.sendHouseAction(5, house.id)
             --[[
             if Cyclopedia.House.lastTown then
-                g_game.requestShowHouses(Cyclopedia.House.lastTown)
+                Cyclopedia.requestHouses(Cyclopedia.House.lastTown)
             else
-                g_game.requestShowHouses("")
+                Cyclopedia.requestHouses("")
             end
             ]]--
 
@@ -563,14 +559,12 @@ function Cyclopedia.transferHouse()
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestTransferHouse(house.id, transfer, tonumber(value))
-
-            Cyclopedia.House.ignore = true
+            Cyclopedia.sendHouseAction(3, house.id, timestemp, tonumber(value) or 0, transfer)
             --[[
             if Cyclopedia.House.lastTown then
-                g_game.requestShowHouses(Cyclopedia.House.lastTown)
+                Cyclopedia.requestHouses(Cyclopedia.House.lastTown)
             else
-                g_game.requestShowHouses("")
+                Cyclopedia.requestHouses("")
             end
             ]]--
 
@@ -705,7 +699,7 @@ function Cyclopedia.moveOutHouse()
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestMoveOutHouse(house.id)
+            Cyclopedia.sendHouseAction(2, house.id, timestemp)
         end
 
         local function noCallback()
@@ -784,7 +778,7 @@ function Cyclopedia.bidHouse(widget)
 
     UI.ListBase:setVisible(false)
     UI.bidArea:setVisible(true)
-    UI.bidArea.name:setText(house.name .. "99889")
+    UI.bidArea.name:setText(house.name)
     UI.bidArea.size:setText(house.sqm .. " sqm")
     UI.bidArea.beds:setText(house.beds)
     UI.bidArea.rent:setText((house.rent))
@@ -969,7 +963,7 @@ function Cyclopedia.bidHouse(widget)
                 Cyclopedia.Toggle(true, false, 5)
             end
 
-            g_game.requestBidHouse(house.id, value)
+            Cyclopedia.sendHouseAction(1, house.id, 0, value)
         end
 
         local function noCallback()
@@ -1002,7 +996,7 @@ end
 
 function Cyclopedia.houseRefresh()
     if Cyclopedia.House.lastTown then
-        -- g_game.requestShowHouses(Cyclopedia.House.lastTown)
+        Cyclopedia.requestHouses(Cyclopedia.House.lastTown)
 
         if Cyclopedia.House.lastChangeState then
             if Cyclopedia.House.refreshEvent then
@@ -1178,55 +1172,108 @@ function Cyclopedia.reloadHouseList()
     end
 end
 
-function Cyclopedia.loadHouseList(data, other)
-    if Cyclopedia.House.ignore then
-        Cyclopedia.House.ignore = false
+-- Packet types of the house auction request (client 0xAD), as the server reads them.
+local HOUSE_ACTION_LIST = 0
+
+function Cyclopedia.requestHouses(townName)
+    g_game.sendCyclopediaHouseAuction(HOUSE_ACTION_LIST, 0, 0, 0, townName or "")
+end
+
+function Cyclopedia.sendHouseAction(actionType, houseId, timestamp, value, name)
+    g_game.sendCyclopediaHouseAuction(actionType, houseId, timestamp or 0, value or 0, name or "")
+end
+
+-- Towns that have houses, taken from the generated HOUSE table, so new towns appear without code changes.
+function Cyclopedia.buildHouseCityList()
+    local towns = {}
+    local seen = {}
+    for _, house in pairs(HOUSE or {}) do
+        if house.town and not seen[house.town] then
+            seen[house.town] = true
+            table.insert(towns, house.town)
+        end
+    end
+    table.sort(towns)
+
+    Cyclopedia.CityList = { [0] = { Title = "Own Houses" } }
+    for _, town in ipairs(towns) do
+        table.insert(Cyclopedia.CityList, { Title = town })
+    end
+end
+
+local function toNumber(value)
+    return tonumber(value or "") or 0
+end
+
+local function applyHouseFilters()
+    if not UI or not Cyclopedia.House.Data then
         return
     end
 
-    local houses = {}
-
-    if not table.empty(data) then
-        for i = 0, #data do
-            local value = data[i]
-            local house = HOUSE[value.houseId]
-            if house then
-                local isGuildHall = house.GH > 0 and true or false
-                local data_t = {
-                    id = value.houseId,
-                    name = house.name,
-                    description = house.description,
-                    rent = house.rent,
-                    beds = house.beds,
-                    sqm = house.sqm,
-                    gh = isGuildHall,
-                    shop = house.shop > 0 and true or false,
-                    visible = not isGuildHall,
-                    state = value.state,
-                    owner = other[i].owner and other[i].owner or "?",
-                    isYourBid = data[i].bidHolderLimit and data[i].bidHolderLimit > 0 and true or false,
-                    hasBid = data[i].bidEnd and data[i].bidEnd > 0 and true or false,
-                    bidEnd = data[i].bidEnd and data[i].bidEnd or nil,
-                    hightestBid = data[i].hightestBid and data[i].hightestBid or nil,
-                    bidName = other[i].bidName and other[i].bidName or nil,
-                    bidHolderLimit = data[i].bidHolderLimit and data[i].bidHolderLimit or nil,
-                    canBid = data[i].selfCanBid,
-                    rented = data[i].state == 2 and true or false,
-                    paidUntil = data[i].paidUntil and data[i].paidUntil or nil,
-                    isYourOwner = other[i].owner and other[i].owner:lower() == g_game.getLocalPlayer():getName():lower() and
-                        true or false,
-                    inTransfer = data[i].state == 3 and true or false,
-                    transferName = other[i].transferPlayer and other[i].transferPlayer or nil,
-                    transferTime = data[i].time and data[i].time or 0,
-                    transferValue = data[i].transferValue and data[i].transferValue or 0,
-                    isTransferOwner = data[i].hasTransferOwner and data[i].hasTransferOwner > 0 and true or false,
-                    canAcceptTransfer = data[i].canAcceptTransfer and data[i].canAcceptTransfer or 0
-                }
-
-                table.insert(houses, data_t)
-            end
+    local onlyGuildHall = UI.TopBase.GuildhallsCheck:isChecked()
+    local stateOption = UI.TopBase.StatesOption:getCurrentOption()
+    local stateType = stateOption and stateOption.data or 1
+    for _, data in ipairs(Cyclopedia.House.Data) do
+        local visible = data.gh == onlyGuildHall
+        if visible and stateType == 2 then
+            visible = not data.rented and not data.inTransfer
+        elseif visible and stateType == 3 then
+            visible = data.rented or data.inTransfer
         end
-    else
+        data.visible = visible
+    end
+end
+
+-- list: one string map per house, as ProtocolGame::parseCyclopediaHouseList builds it.
+function Cyclopedia.loadHouseList(list)
+    if not UI then
+        return
+    end
+
+    local playerName = g_game.getLocalPlayer() and g_game.getLocalPlayer():getName():lower() or ""
+    local houses = {}
+    for _, value in ipairs(list or {}) do
+        local houseId = toNumber(value.houseId)
+        local house = HOUSE and HOUSE[houseId]
+        if house then
+            local state = toNumber(value.state)
+            local isGuildHall = house.GH > 0
+            local owner = value.owner or ""
+            local bidEnd = toNumber(value.bidEnd)
+            local bidHolderLimit = toNumber(value.bidHolderLimit)
+            table.insert(houses, {
+                id = houseId,
+                name = house.name,
+                description = house.description or "",
+                rent = house.rent,
+                beds = house.beds,
+                sqm = house.sqm,
+                gh = isGuildHall,
+                shop = house.shop > 0,
+                visible = not isGuildHall,
+                state = state,
+                owner = owner ~= "" and owner or "?",
+                isYourBid = value.isBidder == "1",
+                hasBid = bidEnd > 0,
+                bidEnd = bidEnd > 0 and bidEnd or nil,
+                hightestBid = toNumber(value.highestBid),
+                bidName = value.bidName ~= "" and value.bidName or nil,
+                bidHolderLimit = bidHolderLimit > 0 and bidHolderLimit or nil,
+                canBid = toNumber(value.canBid),
+                rented = state == 2 or state == 4,
+                paidUntil = toNumber(value.paidUntil),
+                isYourOwner = owner ~= "" and owner:lower() == playerName,
+                inTransfer = state == 3,
+                transferName = value.transferName,
+                transferTime = toNumber(value.transferTime),
+                transferValue = toNumber(value.transferValue),
+                isTransferOwner = value.isNewOwner == "1",
+                canAcceptTransfer = toNumber(value.canAcceptTransfer)
+            })
+        end
+    end
+
+    if #houses == 0 then
         UI.ListBase.AuctionList:destroyChildren()
     end
 
@@ -1235,20 +1282,49 @@ function Cyclopedia.loadHouseList(data, other)
     end)
 
     Cyclopedia.House.Data = houses
+    applyHouseFilters()
     Cyclopedia.reloadHouseList()
 end
 
-function Cyclopedia.selectTown(widget, text, type)
-    local name = text
-    if type ~= 0 then
-        -- g_game.requestShowHouses(name)
-        Cyclopedia.House.lastTown = name
-    else
-        -- g_game.requestShowHouses("")
-        Cyclopedia.House.lastTown = ""
+local BID_RESULT_TEXT = {
+    [1] = "Your bid was accepted, but another character holds a higher bid limit.",
+    [3] = "Characters without a vocation cannot bid on houses.",
+    [5] = "You need a premium account to bid on a house.",
+    [6] = "Only the leader of a guild can bid on a guildhall.",
+    [7] = "A character of your account already holds the highest bid for another house.",
+    [17] = "Bid failed.\nYour character's bank account balance is too low to pay the bid and the rent for the first month.",
+    [21] = "Bid failed.\nYour guild's bank balance is too low.",
+}
+
+function Cyclopedia.onHouseAuctionMessage(houseId, actionType, result)
+    if not UI then
+        return
     end
+
+    if actionType == 1 and result ~= 0 and result ~= 17 then
+        local text = BID_RESULT_TEXT[result] or string.format("The house action failed (code %d).", result)
+        local box
+        box = displayGeneralBox(tr("Summary"), tr(text), {
+            { text = tr("Ok"), callback = function() if box then box:destroy() box = nil end end },
+            anchor = AnchorHorizontalCenter
+        })
+        UI.ListBase:setVisible(true)
+        UI.bidArea:setVisible(false)
+    else
+        Cyclopedia.houseMessage(houseId, actionType, result)
+    end
+
+    Cyclopedia.requestHouses(Cyclopedia.House.lastTown or "")
 end
 
+function Cyclopedia.selectTown(widget, text, type)
+    if type and type ~= 0 and text then
+        Cyclopedia.House.lastTown = text
+    else
+        Cyclopedia.House.lastTown = ""
+    end
+    Cyclopedia.requestHouses(Cyclopedia.House.lastTown)
+end
 function Cyclopedia.selectHouse(widget)
     if not widget then
         return
