@@ -30,7 +30,8 @@ function showHouse()
     end
     -- Cyclopedia.House.Data = json_data
 
-    if not Cyclopedia.House.Loaded then
+    -- The tab's UI is created anew each time it opens, so its dropdowns are filled every time.
+    do
         Cyclopedia.buildHouseCityList()
         for i = 1, #Cyclopedia.StateList do
             UI.TopBase.StatesOption:addOption(Cyclopedia.StateList[i].Title, i)
