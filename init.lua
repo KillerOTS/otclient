@@ -97,7 +97,7 @@ if ENABLE_SERVERS then
     }
 end
 
-g_app.setName("OTClient - Redemption");
+g_app.setName("KillerOTS");
 g_app.setCompactName("otclient");
 g_app.setOrganizationName("otcr");
 

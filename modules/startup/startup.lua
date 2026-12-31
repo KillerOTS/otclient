@@ -1,6 +1,23 @@
+-- The window title shows the logged-in character, so several clients can be told apart.
+local function onGameStartTitle()
+    local player = g_game.getLocalPlayer()
+    local name = player and player:getName() or g_game.getCharacterName()
+    if name and name ~= '' then
+        g_window.setTitle(g_app.getName() .. ' - ' .. name)
+    end
+end
+
+local function onGameEndTitle()
+    g_window.setTitle(g_app.getName())
+end
+
 function init()
     connect(g_app, {
         onExit = exit
+    })
+    connect(g_game, {
+        onGameStart = onGameStartTitle,
+        onGameEnd = onGameEndTitle
     })
 
     local platformType = g_window.getPlatformType()
@@ -78,6 +95,10 @@ end
 function terminate()
     disconnect(g_app, {
         onExit = exit
+    })
+    disconnect(g_game, {
+        onGameStart = onGameStartTitle,
+        onGameEnd = onGameEndTitle
     })
 
     local platformType = g_window.getPlatformType()
