@@ -321,6 +321,8 @@ void MapView::drawForeground(const Rect& rect)
         p.x *= m_posInfo.horizontalStretchFactor;
         p.y *= m_posInfo.verticalStretchFactor;
         p += rect.topLeft();
+        // Centre the text on the tile as it appears on screen, which is scaled with the map zoom.
+        p.x += static_cast<int>(g_gameConfig.getSpriteSize() / 2.f * m_posInfo.horizontalStretchFactor);
         animatedText->drawText(p, rect);
     }
 

@@ -43,7 +43,8 @@ void AnimatedText::drawText(const Point& dest, const Rect& visibleRect)
     const float t = m_animationTimer.ticksElapsed();
 
     Point p = dest;
-    p.x += (24.f / g_app.getAnimatedTextScale() - (textSize.width() / 2.f));
+    // dest is the tile's horizontal centre on screen; the text is drawn textSize * scale wide.
+    p.x -= textSize.width() * g_app.getAnimatedTextScale() / 2.f;
     if (g_game.getFeature(Otc::GameDiagonalAnimatedText)) {
         p.x -= (4 * g_app.getAnimatedTextScale() * t / tf) + (8 * g_app.getAnimatedTextScale() * t * t / tftf);
     }
