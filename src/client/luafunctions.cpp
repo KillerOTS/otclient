@@ -91,6 +91,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_things", "getCyclopediaItemName", &ThingTypeManager::getCyclopediaItemName, &g_things);
     g_lua.bindSingletonFunction("g_things", "getRaceData", &ThingTypeManager::getRaceData, &g_things);
     g_lua.bindSingletonFunction("g_things", "getRacesByName", &ThingTypeManager::getRacesByName, &g_things);
+    g_lua.bindSingletonFunction("g_things", "addCustomRace", &ThingTypeManager::addCustomRace, &g_things);
     g_lua.bindSingletonFunction("g_things", "getProficienciesFile", &ThingTypeManager::getProficienciesFile, &g_things);
 
 #ifdef FRAMEWORK_EDITOR

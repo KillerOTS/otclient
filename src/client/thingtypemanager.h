@@ -71,6 +71,9 @@ public:
     const RaceType& getRaceData(uint32_t raceId);
     const RaceList& getAllRaces() const { return m_monsterRaces; }
     RaceList getRacesByName(const std::string& searchString);
+    // Registers a creature the official staticdata does not know, such as a custom monster. It survives
+    // reloads of the staticdata, and replaces an earlier race with the same id.
+    void addCustomRace(uint32_t raceId, const std::string& name, uint16_t lookType, uint8_t head, uint8_t body, uint8_t legs, uint8_t feet, uint8_t addons, bool boss);
 
     const ThingTypePtr& getNullThingType() { return m_nullThingType; }
 
@@ -93,6 +96,7 @@ private:
 
     ThingTypeList m_thingTypes[ThingLastCategory];
     RaceList m_monsterRaces;
+    RaceList m_customRaces;
 
     ThingTypePtr m_nullThingType;
 

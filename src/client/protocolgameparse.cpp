@@ -7352,7 +7352,15 @@ void ProtocolGame::parseHighscores(const InputMessagePtr& msg)
     msg->getU8(); // skip (0x01)
     const auto& serverName = msg->getString();
     const auto& world = msg->getString();
-    const uint8_t worldType = msg->getU8();
+    // A list of world-type filters (empty = every type), then the BattlEye filter.
+    const uint8_t worldTypeCount = msg->getU8();
+    uint8_t worldType = 0xFF;
+    for (uint8_t i = 0; i < worldTypeCount; ++i) {
+        const uint8_t type = msg->getU8();
+        if (i == 0) {
+            worldType = type;
+        }
+    }
     const uint8_t battlEye = msg->getU8();
 
     const uint8_t sizeVocation = msg->getU8();

@@ -1702,10 +1702,15 @@ void ProtocolGame::sendHighscoreInfo(const uint8_t action, const uint8_t categor
     msg->addU8(category);
     msg->addU32(vocation);
     msg->addString(world);
-    msg->addU8(worldType);
+    // Filters: a list of world types (none = every type), then the BattlEye filter. This server has a
+    // single world, so the list is left empty. worldType is kept in the signature for the Lua API.
+    (void)worldType;
+    msg->addU8(0);
     msg->addU8(battlEye);
-    msg->addU16(page);
-    msg->addU8(totalPages);
+    if (action == 0) { // the page is only part of a "get entries" request; "own rank" finds it
+        msg->addU16(page);
+    }
+    msg->addU8(totalPages); // entries per page
     send(msg);
 }
 

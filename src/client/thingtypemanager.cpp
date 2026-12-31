@@ -328,6 +328,10 @@ bool ThingTypeManager::loadStaticData(const std::string& file)
         // in separate data banks
         loadCreatureBank(m_monsterRaces, raceBank, false);
         loadCreatureBank(m_monsterRaces, bossBank, true);
+        for (const auto& race : m_customRaces) {
+            std::erase_if(m_monsterRaces, [&race](const RaceType& existing) { return existing.raceId == race.raceId; });
+            m_monsterRaces.push_back(race);
+        }
         return true;
     } catch (const std::exception& e) {
         g_logger.error("Failed to load '{}' (StaticData): {}", file, e.what());
@@ -463,6 +467,26 @@ const RaceType& ThingTypeManager::getRaceData(uint32_t raceId)
     }
 
     return emptyRaceType;
+}
+
+void ThingTypeManager::addCustomRace(const uint32_t raceId, const std::string& name, const uint16_t lookType, const uint8_t head, const uint8_t body, const uint8_t legs, const uint8_t feet, const uint8_t addons, const bool boss)
+{
+    RaceType race;
+    race.raceId = raceId;
+    race.name = name;
+    race.boss = boss;
+    race.outfit.setId(lookType);
+    race.outfit.setHead(head);
+    race.outfit.setBody(body);
+    race.outfit.setLegs(legs);
+    race.outfit.setFeet(feet);
+    race.outfit.setAddons(addons);
+
+    const auto sameId = [raceId](const RaceType& existing) { return existing.raceId == raceId; };
+    std::erase_if(m_customRaces, sameId);
+    m_customRaces.push_back(race);
+    std::erase_if(m_monsterRaces, sameId);
+    m_monsterRaces.push_back(std::move(race));
 }
 
 RaceList ThingTypeManager::getRacesByName(const std::string& searchString)
