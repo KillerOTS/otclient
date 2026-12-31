@@ -64,6 +64,11 @@ function showHouse()
 end
 
 Cyclopedia.House = {}
+
+-- The confirmation dialogs call Cyclopedia.Toggle to lock the window while they are open; no other tab defines it.
+if not Cyclopedia.Toggle then
+    function Cyclopedia.Toggle() end
+end
 Cyclopedia.StateList = {
     { Title = "All States" },
     { Title = "Auctioned" },
