@@ -551,6 +551,12 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerBestiaryEntryChanged:
                     parseBestiaryEntryChanged(msg);
                     break;
+                case Proto::GameServerMonsterPodiumWindow:
+                    parseMonsterPodiumWindow(msg);
+                    break;
+                case Proto::GameServerGemAtelierGemRevealed:
+                    parseGemAtelierGemRevealed(msg);
+                    break;
                 case Proto::GameServerCyclopediaCharacterInfoData:
                     parseCyclopediaCharacterInfo(msg);
                     break;
@@ -3510,10 +3516,16 @@ void ProtocolGame::parseBestiaryOverview(const InputMessagePtr& msg)
 
     for (auto i = 0; i < raceSize; ++i) {
         const uint16_t raceId = msg->getU16();
+        if (g_game.getClientVersion() >= 1532) {
+            msg->getU8(); // 15.32: the entry is new (not acknowledged yet)
+        }
         const uint8_t progress = msg->getU8();
         uint8_t occurrence = 0;
         uint16_t creatureAnimusMasteryBonus = 0;
         if (progress > 0) {
+            if (g_game.getClientVersion() >= 1532) {
+                msg->getU8(); // 15.32: difficulty (stars)
+            }
             occurrence = msg->getU8();
         }
         if (g_game.getClientVersion() >= 1340) {
@@ -3554,10 +3566,20 @@ void ProtocolGame::parseBestiaryMonsterData(const InputMessagePtr& msg)
     data.thirdDifficulty = msg->getU16();
     data.secondUnlock = msg->getU16();
     data.lastProgressKillCount = msg->getU16();
-    data.difficulty = msg->getU8();
-    data.ocorrence = msg->getU8();
+    const bool reworkedPayload = g_game.getClientVersion() >= 1532;
+    if (reworkedPayload) {
+        msg->getU8(); // 15.32: unknown flag, always 0 from Canary
+    }
+    data.difficulty = 0;
+    data.ocorrence = 0;
+    // 15.32 leaves out the stars, occurrence and loot of an entry that is still locked.
+    const bool hasLootSection = !reworkedPayload || data.currentLevel != 0;
+    if (hasLootSection) {
+        data.difficulty = msg->getU8();
+        data.ocorrence = msg->getU8();
+    }
 
-    const uint8_t lootCount = msg->getU8();
+    const uint8_t lootCount = hasLootSection ? msg->getU8() : 0;
     for (auto i = 0; i < lootCount; ++i) {
         LootItem lootItem;
         lootItem.itemId = msg->getU16();
@@ -3670,7 +3692,14 @@ void ProtocolGame::parseBestiaryCharmsData(const InputMessagePtr& msg)
 
     for (auto i = 0; i < finishedMonstersSize; ++i) {
         uint32_t raceId;
-        if (g_game.getClientVersion() >= 1410) {
+        if (g_game.getClientVersion() >= 1532) {
+            // 15.32: u16 race, u8 fully unlocked, u8 has a charm, [u8 charm id]
+            raceId = msg->getU16();
+            msg->getU8(); // fully unlocked
+            if (msg->getU8() != 0) {
+                msg->getU8(); // id of the charm assigned to this creature
+            }
+        } else if (g_game.getClientVersion() >= 1410) {
             raceId = msg->getU32();
         } else {
             raceId = msg->getU16();
@@ -5607,6 +5636,62 @@ void ProtocolGame::parseUpdateLootTracker(const InputMessagePtr& msg)
     g_lua.callGlobalField("g_game", "onLootStats", item, itemName);
 }
 
+// 0xC2 - monster podium window, sent when the player uses a podium of tenacity or vigour.
+// Layout from Canary ProtocolGame::sendMonsterPodiumWindow and sendPodiumDetails.
+void ProtocolGame::parseMonsterPodiumWindow(const InputMessagePtr& msg)
+{
+    const uint16_t lookType = msg->getU16();
+    uint16_t lookTypeEx = 0;
+    if (lookType != 0) {
+        msg->getU8(); // head
+        msg->getU8(); // body
+        msg->getU8(); // legs
+        msg->getU8(); // feet
+        msg->getU8(); // addons
+    } else {
+        lookTypeEx = msg->getU16();
+    }
+    const uint16_t selectedRaceId = msg->getU16();
+    const bool isBossPodium = msg->getU8() != 0;
+
+    std::vector<uint16_t> raceIds;
+    const uint16_t count = msg->getU16();
+    raceIds.reserve(count);
+    for (uint16_t i = 0; i < count; ++i) {
+        raceIds.push_back(msg->getU16());
+        if (!isBossPodium) {
+            continue; // the podium of tenacity only lists race ids
+        }
+        msg->getString(); // boss name
+        if (msg->getU16() != 0) { // looktype
+            msg->getU8(); // head
+            msg->getU8(); // body
+            msg->getU8(); // legs
+            msg->getU8(); // feet
+            msg->getU8(); // addons
+        } else {
+            msg->getU16(); // looktype ex
+        }
+    }
+
+    const Position position = getPosition(msg);
+    const uint16_t itemId = msg->getU16();
+    const uint8_t stackPos = msg->getU8();
+    const bool podiumVisible = msg->getU8() != 0;
+    const bool monsterVisible = msg->getU8() != 0;
+    const uint8_t direction = msg->getU8();
+
+    g_lua.callGlobalField("g_game", "onMonsterPodiumWindow", lookType, lookTypeEx, selectedRaceId, isBossPodium, raceIds,
+                          position, itemId, stackPos, podiumVisible, monsterVisible, direction);
+}
+
+// 0xC5 - the gem atelier revealed a gem; the server follows it with the wheel window.
+void ProtocolGame::parseGemAtelierGemRevealed(const InputMessagePtr& msg)
+{
+    const uint16_t gemIndex = msg->getU16();
+    g_lua.callGlobalField("g_game", "onGemAtelierGemRevealed", gemIndex);
+}
+
 void ProtocolGame::parseBestiaryEntryChanged(const InputMessagePtr& msg)
 {
     msg->getU16(); // monster ID
@@ -6237,14 +6322,20 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.defenseSkillType = msg->getU8();
             data.shieldingSkill = msg->getU16();
             data.defenseWheel = msg->getU16();
-            msg->getU16(); // unused
+            // Canary (15.32 payload) sends one u16 after the shielding skill and five mitigation
+            // doubles: total, equipment, defence, shielding, wheel. See
+            // CyclopediaCombatStatsProtocol::Mitigation in the server.
+            const bool canaryMitigationLayout = g_game.getClientVersion() >= 1532;
+            if (!canaryMitigationLayout) {
+                msg->getU16(); // unused
+            }
 
             data.mitigation = msg->getDouble();
             data.mitigationBase = msg->getDouble();
             data.mitigationEquipment = msg->getDouble();
             data.mitigationShield = msg->getDouble();
             data.mitigationWheel = msg->getDouble();
-            data.mitigationCombatTactics = msg->getDouble();
+            data.mitigationCombatTactics = canaryMitigationLayout ? 0.0 : msg->getDouble();
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
@@ -6906,11 +6997,21 @@ static std::unordered_map<int, std::string> readMarketDescriptions(const InputMe
     std::unordered_map<int, std::string> descriptions;
     const auto lastAttribute = getMarketLastAttribute(clientVersion);
 
+    std::vector<int> order;
     for (int_fast32_t attr = Otc::ITEM_DESC_FIRST; attr <= lastAttribute; ++attr) {
-        if (shouldSkipMarketAttribute(attr)) {
-            continue;
+        if (!shouldSkipMarketAttribute(attr)) {
+            order.push_back(static_cast<int>(attr));
         }
+    }
 
+    // Canary sends the current tier after the elemental bond, mantra and imbuement effect
+    // (ProtocolGame::sendMarketDetail), so read it last from 15.10 on.
+    if (clientVersion >= 1510) {
+        std::erase(order, static_cast<int>(Otc::ITEM_DESC_CURRENTTIER));
+        order.push_back(Otc::ITEM_DESC_CURRENTTIER);
+    }
+
+    for (const int attr : order) {
         if (msg->peekU16() != 0x00) {
             descriptions.try_emplace(attr, msg->getString());
         } else {

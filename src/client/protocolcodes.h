@@ -192,9 +192,11 @@ namespace Proto
         GameServerFloorChangeDown = 191,
         GameServerLootContainers = 192,
         GameServerMonkData = 193,
+        GameServerMonsterPodiumWindow = 194,
         GameServerCyclopediaHouseAuctionMessage = 195,
         GameServerWeaponProficiencyInfo = 196, // TournamentInformation = 196
         GameServerTournamentLeaderboard = 197, /* Unused */
+        GameServerGemAtelierGemRevealed = 197, // 15.x: index of the gem just revealed
         GameServerCyclopediaHousesInfo = 198,
         GameServerCyclopediaHouseList = 199,
         GameServerChooseOutfit = 200,

@@ -402,6 +402,8 @@ private:
     void parseUpdateSupplyTracker(const InputMessagePtr& msg);
     void parseUpdateLootTracker(const InputMessagePtr& msg);
     void parseBestiaryEntryChanged(const InputMessagePtr& msg);
+    void parseMonsterPodiumWindow(const InputMessagePtr& msg);
+    void parseGemAtelierGemRevealed(const InputMessagePtr& msg);
     void parseCyclopediaCharacterInfo(const InputMessagePtr& msg);
     void parseDailyRewardCollectionState(const InputMessagePtr& msg);
     void parseOpenRewardWall(const InputMessagePtr& msg);
